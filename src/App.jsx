@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AnimatePresence,
   MotionConfig,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react';
 import { gallery, products, services, waLink, waNumber } from './data';
 import {
+  AmbientScrollShapes,
   EASE_PRESS,
   EASE_SOFT,
   FadeIn,
@@ -26,35 +26,90 @@ import {
   HeroParallaxMedia,
   ImageReveal,
   MarqueeTrack,
-  PageTransition,
+  PrintScrollStamp,
   RevealSection,
   SPRING_TACTILE,
   ScrollCue,
+  ScrollGraphicBand,
   ScrollProgress,
-  StaggerGrid,
-  StaggerItem,
-  VIEWPORT_CARD,
+  SectionProgressRail,
   VIEWPORT_ONCE,
   WordReveal,
 } from './components/Motion';
 
 const navItems = [
-  ['/', 'Home'],
-  ['/services', 'Services'],
-  ['/products', 'Products'],
-  ['/gallery', 'Our Work'],
-  ['/contact', 'About & Contact'],
+  ['home', 'Home'],
+  ['services', 'Services'],
+  ['products', 'Products'],
+  ['gallery', 'Our Work'],
+  ['contact', 'About & Contact'],
 ];
 
 const marqueeItems = ['PRINTING', 'CUSTOM GIFTS', 'BRANDING', 'TEAM APPAREL'];
 
-function usePageTitle() {
-  const location = useLocation();
+/**
+ * Lightweight IntersectionObserver scroll-spy that highlights the active
+ * navigation link as the user scrolls through sections.
+ */
+function useActiveSection(sectionIds) {
+  const [activeId, setActiveId] = useState(sectionIds[0]);
+
   useEffect(() => {
-    const label = navItems.find(([path]) => path === location.pathname)?.[1] || 'SM Graphics';
-    document.title = `${label} — SM Graphics`;
-  }, [location.pathname]);
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+
+    if (!elements.length) return undefined;
+
+    const visibleRatios = new Map();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          visibleRatios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        });
+
+        let bestId = null;
+        let bestRatio = 0;
+
+        sectionIds.forEach((id) => {
+          const ratio = visibleRatios.get(id) || 0;
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
+          }
+        });
+
+        if (bestId) {
+          setActiveId((prev) => (prev === bestId ? prev : bestId));
+        }
+      },
+      {
+        rootMargin: '-18% 0px -45% 0px',
+        threshold: [0, 0.1, 0.25, 0.5, 0.75],
+      }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+
+    // Also handle reaching the very top of the page cleanly.
+    const onScrollTop = () => {
+      if (window.scrollY < 120) {
+        setActiveId('home');
+      }
+    };
+    window.addEventListener('scroll', onScrollTop, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScrollTop);
+    };
+  }, [sectionIds]);
+
+  return [activeId, setActiveId];
 }
+
+const sectionIdList = navItems.map(([id]) => id);
 
 function WhatsAppButton({ label = 'Talk on WhatsApp', message, className = '' }) {
   return (
@@ -72,10 +127,9 @@ function WhatsAppButton({ label = 'Talk on WhatsApp', message, className = '' })
   );
 }
 
-function Navbar() {
+function Navbar({ activeSection, onNavigate }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const location = useLocation();
   const prefersReduced = useReducedMotion();
 
   useEffect(() => {
@@ -95,10 +149,6 @@ function Navbar() {
   }, []);
 
   useEffect(() => {
-    setOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setOpen(false);
@@ -112,10 +162,20 @@ function Navbar() {
     };
   }, [open]);
 
+  const handleLinkClick = (e, id) => {
+    e.preventDefault();
+    setOpen(false);
+    onNavigate(id);
+  };
+
   return (
     <header className={`site-header${scrolled ? ' scrolled' : ''}${open ? ' menu-open' : ''}`}>
       <div className="nav-wrap">
-        <Link className="brand" to="/" onClick={() => setOpen(false)}>
+        <a
+          className="brand"
+          href="#home"
+          onClick={(e) => handleLinkClick(e, 'home')}
+        >
           <motion.span
             className="brand-mark"
             whileHover={prefersReduced ? undefined : { scale: 1.07, rotate: -4 }}
@@ -127,15 +187,20 @@ function Navbar() {
             SM GRAPHICS
             <small>AI ZUBAIR PRODUCTIONS</small>
           </span>
-        </Link>
+        </a>
 
         {/* Desktop navigation */}
         <nav className="nav-links" aria-label="Primary navigation">
-          {navItems.map(([path, label]) => {
-            const isActive =
-              path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+          {navItems.map(([id, label]) => {
+            const isActive = activeSection === id;
             return (
-              <NavLink key={path} to={path} end={path === '/'} className="nav-link">
+              <a
+                key={id}
+                href={`#${id}`}
+                onClick={(e) => handleLinkClick(e, id)}
+                className={`nav-link${isActive ? ' active' : ''}`}
+                aria-current={isActive ? 'location' : undefined}
+              >
                 <span>{label}</span>
                 {isActive && (
                   <motion.span
@@ -144,7 +209,7 @@ function Navbar() {
                     transition={SPRING_TACTILE}
                   />
                 )}
-              </NavLink>
+              </a>
             );
           })}
           <WhatsAppButton label="Start a conversation" />
@@ -183,12 +248,11 @@ function Navbar() {
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
             transition={{ duration: 0.28, ease: EASE_PRESS }}
           >
-            {navItems.map(([path, label], index) => {
-              const isActive =
-                path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+            {navItems.map(([id, label], index) => {
+              const isActive = activeSection === id;
               return (
                 <motion.div
-                  key={path}
+                  key={id}
                   initial={prefersReduced ? false : { opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{
@@ -197,15 +261,14 @@ function Navbar() {
                     ease: EASE_PRESS,
                   }}
                 >
-                  <NavLink
-                    to={path}
-                    end={path === '/'}
-                    onClick={() => setOpen(false)}
+                  <a
+                    href={`#${id}`}
+                    onClick={(e) => handleLinkClick(e, id)}
                     className={isActive ? 'mobile-nav-link active' : 'mobile-nav-link'}
                   >
                     <span>{label}</span>
                     {isActive && <span className="mobile-active-dot" aria-hidden="true" />}
-                  </NavLink>
+                  </a>
                 </motion.div>
               );
             })}
@@ -224,7 +287,12 @@ function Navbar() {
   );
 }
 
-function Footer() {
+function Footer({ onNavigate }) {
+  const handleLinkClick = (e, id) => {
+    e.preventDefault();
+    onNavigate(id);
+  };
+
   return (
     <motion.footer
       className="footer"
@@ -235,7 +303,11 @@ function Footer() {
     >
       <div className="footer-grid">
         <FadeIn y={18}>
-          <Link className="brand light" to="/">
+          <a
+            className="brand light"
+            href="#home"
+            onClick={(e) => handleLinkClick(e, 'home')}
+          >
             <span className="brand-mark">
               <img src="/sm-logo.svg" alt="SM Graphics logo" className="brand-mark-svg" />
             </span>
@@ -243,7 +315,7 @@ function Footer() {
               GRAPHICS
               <small>AI ZUBAIR PRODUCTIONS</small>
             </span>
-          </Link>
+          </a>
           <p className="footer-intro">
             Print. Personalise. Remember.
             <br />
@@ -252,10 +324,15 @@ function Footer() {
         </FadeIn>
         <FadeIn y={18} delay={0.08}>
           <p className="footer-label">Explore</p>
-          {navItems.slice(1).map(([path, label]) => (
-            <Link key={path} to={path} className="footer-link">
+          {navItems.slice(1).map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              onClick={(e) => handleLinkClick(e, id)}
+              className="footer-link"
+            >
               {label}
-            </Link>
+            </a>
           ))}
         </FadeIn>
         <FadeIn y={18} delay={0.16}>
@@ -308,19 +385,6 @@ function WhatsAppFloat() {
   );
 }
 
-function Layout({ children }) {
-  usePageTitle();
-  return (
-    <>
-      <ScrollProgress />
-      <Navbar />
-      <main>{children}</main>
-      <WhatsAppFloat />
-      <Footer />
-    </>
-  );
-}
-
 function SectionIntro({ eyebrow, title, text, action }) {
   return (
     <div className="section-intro">
@@ -344,31 +408,25 @@ function SectionIntro({ eyebrow, title, text, action }) {
   );
 }
 
-function ProductCard({ product, filterable = false, index = 0 }) {
+function ProductCard({ product, index = 0 }) {
   const prefersReduced = useReducedMotion();
   const message = `Hello SM Graphics!\n\nI am interested in:\nProduct: ${product.title}\n\nPlease share the pricing and customization details.\n\nThank you!`;
-
-  const cardMotion = filterable
-    ? {
-        layout: !prefersReduced,
-        initial: prefersReduced ? false : { opacity: 0, y: 22, scale: 0.96 },
-        animate: { opacity: 1, y: 0, scale: 1 },
-        exit: prefersReduced ? undefined : { opacity: 0, scale: 0.94, y: 12 },
-        transition: {
-          duration: 0.42,
-          delay: Math.min(index * 0.04, 0.24),
-          ease: EASE_PRESS,
-          layout: { duration: 0.42, ease: EASE_PRESS },
-        },
-      }
-    : {};
 
   return (
     <motion.article
       className="product-card"
+      layout={!prefersReduced}
+      initial={prefersReduced ? false : { opacity: 0, y: 24, scale: 0.97 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={VIEWPORT_ONCE}
+      exit={prefersReduced ? undefined : { opacity: 0, scale: 0.94, y: 12 }}
       whileHover={prefersReduced ? undefined : { y: -6 }}
-      transition={{ duration: 0.3, ease: EASE_PRESS }}
-      {...cardMotion}
+      transition={{
+        duration: 0.45,
+        delay: Math.min((index % 4) * 0.05, 0.2),
+        ease: EASE_PRESS,
+        layout: { duration: 0.42, ease: EASE_PRESS },
+      }}
     >
       <div className="image-frame">
         <img src={product.image} alt={product.title} loading="lazy" />
@@ -396,31 +454,25 @@ function ProductCard({ product, filterable = false, index = 0 }) {
   );
 }
 
-function ServiceCard({ service, filterable = false, index = 0 }) {
+function ServiceCard({ service, index = 0 }) {
   const prefersReduced = useReducedMotion();
   const message = `Hello SM Graphics!\n\nI would like to enquire about: ${service.title}\n\nPlease share the details.\n\nThank you!`;
-
-  const cardMotion = filterable
-    ? {
-        layout: !prefersReduced,
-        initial: prefersReduced ? false : { opacity: 0, y: 22, scale: 0.97 },
-        animate: { opacity: 1, y: 0, scale: 1 },
-        exit: prefersReduced ? undefined : { opacity: 0, scale: 0.95, y: 12 },
-        transition: {
-          duration: 0.42,
-          delay: Math.min(index * 0.04, 0.24),
-          ease: EASE_PRESS,
-          layout: { duration: 0.42, ease: EASE_PRESS },
-        },
-      }
-    : {};
 
   return (
     <motion.article
       className="service-card"
+      layout={!prefersReduced}
+      initial={prefersReduced ? false : { opacity: 0, y: 24, scale: 0.97 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={VIEWPORT_ONCE}
+      exit={prefersReduced ? undefined : { opacity: 0, scale: 0.95, y: 12 }}
       whileHover={prefersReduced ? undefined : { y: -5 }}
-      transition={{ duration: 0.3, ease: EASE_PRESS }}
-      {...cardMotion}
+      transition={{
+        duration: 0.45,
+        delay: Math.min((index % 3) * 0.05, 0.18),
+        ease: EASE_PRESS,
+        layout: { duration: 0.42, ease: EASE_PRESS },
+      }}
     >
       <div className="service-image-wrap">
         <img src={service.image} alt={service.title} loading="lazy" />
@@ -443,141 +495,293 @@ function ServiceCard({ service, filterable = false, index = 0 }) {
   );
 }
 
-function Home() {
+function HeroSection({ onNavigate }) {
   const prefersReduced = useReducedMotion();
 
   return (
-    <>
-      <section className="hero">
-        <div className="hero-content">
-          <FadeIn onMount y={14} delay={0.04} as="p" className="eyebrow">
-            Custom print studio · Kumta, Karnataka
-          </FadeIn>
+    <section id="home" className="hero">
+      <div className="hero-content">
+        <FadeIn onMount y={14} delay={0.04} as="p" className="eyebrow">
+          Custom print studio · Kumta, Karnataka
+        </FadeIn>
 
-          <WordReveal
-            as="h1"
-            delay={0.12}
-            stagger={0.09}
-            lines={[
-              ['Turning'],
-              [{ text: 'memories', italic: true }],
-              ['into gifts.'],
-            ]}
-          />
+        <WordReveal
+          as="h1"
+          delay={0.12}
+          stagger={0.09}
+          lines={[
+            ['Turning'],
+            [{ text: 'memories', italic: true }],
+            ['into gifts.'],
+          ]}
+        />
 
-          <FadeIn onMount y={20} delay={0.42} as="p" className="hero-copy">
-            Thoughtful printing, personalisation and brand essentials made for the moments,
-            people and businesses that matter.
-          </FadeIn>
+        <FadeIn onMount y={20} delay={0.42} as="p" className="hero-copy">
+          Thoughtful printing, personalisation and brand essentials made for the moments,
+          people and businesses that matter.
+        </FadeIn>
 
-          <FadeIn onMount y={20} delay={0.56} className="hero-actions">
-            <motion.div
-              whileHover={prefersReduced ? undefined : { y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ duration: 0.2, ease: EASE_PRESS }}
-            >
-              <Link className="button button-white" to="/services">
-                Explore our services <ChevronRight size={17} />
-              </Link>
-            </motion.div>
-            <WhatsAppButton label="Contact on WhatsApp" />
-          </FadeIn>
-        </div>
-
-        <div className="hero-art">
-          <FloatingElement className="hero-sticker" distance={7} duration={6.2}>
-            SM
-            <br />
-            <span>PRINT / GIFT / BRAND</span>
-          </FloatingElement>
-
-          <HeroParallaxMedia className="hero-art-frame">
-            <img
-              src="https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=85"
-              alt="Premium printed stationery and design materials"
-            />
-          </HeroParallaxMedia>
-
-          <motion.div
-            className="hero-caption"
-            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.68, ease: EASE_PRESS }}
+        <FadeIn onMount y={20} delay={0.56} className="hero-actions">
+          <motion.a
+            className="button button-white"
+            href="#services"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('services');
+            }}
+            whileHover={prefersReduced ? undefined : { y: -2 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ duration: 0.2, ease: EASE_PRESS }}
           >
-            <motion.span
-              className="hero-caption-line"
-              aria-hidden="true"
-              initial={prefersReduced ? false : { scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.85, delay: 0.6, ease: EASE_PRESS }}
-            />
-            <span>01</span>
-            <span>Ideas, made tangible.</span>
-          </motion.div>
-        </div>
+            Explore our services <ChevronRight size={17} />
+          </motion.a>
+          <WhatsAppButton label="Contact on WhatsApp" />
+        </FadeIn>
+      </div>
 
-        <ScrollCue targetId="home-services" />
-      </section>
+      <div className="hero-art">
+        <FloatingElement className="hero-sticker" distance={7} duration={6.2}>
+          SM
+          <br />
+          <span>PRINT / GIFT / BRAND</span>
+        </FloatingElement>
 
-      <MarqueeTrack items={marqueeItems} />
+        <HeroParallaxMedia className="hero-art-frame">
+          <img
+            src="https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=85"
+            alt="Premium printed stationery and design materials"
+          />
+        </HeroParallaxMedia>
 
-      <RevealSection id="home-services" className="section home-services">
+        <PrintScrollStamp
+          id="hero-stamp-path"
+          label="PRINT • GIFT • BRAND • KUMTA • "
+          tone="light"
+          className="hero-stamp"
+        />
+
+        <motion.div
+          className="hero-caption"
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.68, ease: EASE_PRESS }}
+        >
+          <motion.span
+            className="hero-caption-line"
+            aria-hidden="true"
+            initial={prefersReduced ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.85, delay: 0.6, ease: EASE_PRESS }}
+          />
+          <span>01</span>
+          <span>Ideas, made tangible.</span>
+        </motion.div>
+      </div>
+
+      <ScrollCue targetId="services" />
+    </section>
+  );
+}
+
+function ServicesSection() {
+  const [filter, setFilter] = useState('All services');
+  const categories = ['All services', 'Printing services', 'Signage & branding'];
+  const visible =
+    filter === 'All services'
+      ? services
+      : services.filter((item) => item.category === filter);
+
+  return (
+    <RevealSection id="services" className="section">
+      <SectionIntro
+        eyebrow="The services"
+        title={
+          <>
+            Your vision.
+            <br />
+            <em>Our craft.</em>
+          </>
+        }
+        text="Print, signage and branded essentials with the finish and consistency your business deserves."
+      />
+      <FadeIn y={14}>
+        <FilterTabs
+          categories={categories}
+          active={filter}
+          onChange={setFilter}
+          layoutId="services-filter-pill"
+        />
+      </FadeIn>
+      <motion.div className="service-grid" layout>
+        <AnimatePresence mode="popLayout">
+          {visible.map((service, index) => (
+            <ServiceCard service={service} key={service.title} index={index} />
+          ))}
+        </AnimatePresence>
+      </motion.div>
+    </RevealSection>
+  );
+}
+
+function ProductsSection() {
+  const [filter, setFilter] = useState('All products');
+  const [query, setQuery] = useState('');
+  const categories = ['All products', 'Corporate gifts', 'Apparel'];
+  const visible = products.filter(
+    (item) =>
+      (filter === 'All products' || item.category === filter) &&
+      `${item.title} ${item.description}`.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <RevealSection id="products" className="section dark-section has-ambient">
+      <AmbientScrollShapes variant="dark" />
+      <div className="dark-section-inner">
         <SectionIntro
-          eyebrow="What we do"
+          eyebrow="Made to be remembered"
           title={
             <>
-              Your vision.
+              The gift is in
               <br />
-              <em>Our craft.</em>
+              <em>the detail.</em>
             </>
           }
-          text="From the first sketch to the final print, we bring a careful eye and a practical approach to every order."
-          action={
-            <Link className="text-link enquire-link" to="/services">
-              <span>View all services</span>
-              <ArrowUpRight size={16} className="enquire-arrow" />
-            </Link>
-          }
+          text="Browse our collection of custom pieces and team apparel. Choose your favourite, then let’s make it yours."
         />
-        <StaggerGrid className="service-feature-grid" stagger={0.1}>
-          {services.slice(0, 3).map((service) => (
-            <StaggerItem key={service.title} className="service-feature-item">
-              <ServiceCard service={service} />
-            </StaggerItem>
-          ))}
-        </StaggerGrid>
-      </RevealSection>
 
-      <RevealSection className="section dark-section">
-        <div className="dark-section-inner">
-          <SectionIntro
-            eyebrow="Made to be remembered"
-            title={
-              <>
-                The gift is in
-                <br />
-                <em>the detail.</em>
-              </>
-            }
-            text="Personalised pieces that carry a little more meaning — for birthdays, milestones, teams and the people who make your world brighter."
-            action={
-              <Link className="text-link light-link enquire-link" to="/products">
-                <span>Browse the catalogue</span>
-                <ArrowUpRight size={16} className="enquire-arrow" />
-              </Link>
-            }
+        <FadeIn y={14} className="catalogue-controls">
+          <FilterTabs
+            categories={categories}
+            active={filter}
+            onChange={setFilter}
+            layoutId="products-filter-pill"
           />
-          <StaggerGrid className="product-feature-grid" stagger={0.08}>
-            {products.slice(0, 4).map((product) => (
-              <StaggerItem key={product.title} className="product-feature-item">
-                <ProductCard product={product} />
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
-        </div>
-      </RevealSection>
+          <label className="search">
+            <span>Search the catalogue</span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. mug, jersey..."
+            />
+          </label>
+        </FadeIn>
 
-      <RevealSection className="section why-section">
+        <AnimatePresence mode="wait">
+          {visible.length ? (
+            <motion.div
+              key="product-grid"
+              className="product-grid"
+              layout
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+            >
+              <AnimatePresence mode="popLayout">
+                {visible.map((product, index) => (
+                  <ProductCard product={product} key={product.title} index={index} />
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="empty-state"
+              className="empty-state"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.3, ease: EASE_PRESS }}
+            >
+              No pieces match that search. Try another word.
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </RevealSection>
+  );
+}
+
+function GallerySection() {
+  const [filter, setFilter] = useState('All work');
+  const prefersReduced = useReducedMotion();
+  const categories = ['All work', ...new Set(gallery.map((item) => item.category))];
+  const visible =
+    filter === 'All work'
+      ? gallery
+      : gallery.filter((item) => item.category === filter);
+  const isFiltered = filter !== 'All work';
+
+  return (
+    <RevealSection id="gallery" className="section gallery-section has-ambient">
+      <AmbientScrollShapes variant="light" />
+      <SectionIntro
+        eyebrow="Selected work"
+        title={
+          <>
+            Made here.
+            <br />
+            <em>Made to last.</em>
+          </>
+        }
+        text="A glimpse into the kind of thoughtful, tactile work we love to make. Your project could be next."
+      />
+      <FadeIn y={14}>
+        <FilterTabs
+          categories={categories}
+          active={filter}
+          onChange={setFilter}
+          layoutId="gallery-filter-pill"
+          className="gallery-filters"
+        />
+      </FadeIn>
+      <motion.div
+        className={`gallery-grid${isFiltered ? ' is-filtered' : ''}`}
+        layout={!prefersReduced}
+      >
+        <AnimatePresence mode="popLayout">
+          {visible.map((item, index) => (
+            <motion.article
+              className={`gallery-card gallery-${index % 6}`}
+              key={item.title}
+              layout={!prefersReduced}
+              initial={prefersReduced ? false : { opacity: 0, y: 28, scale: 0.96 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={VIEWPORT_ONCE}
+              exit={prefersReduced ? undefined : { opacity: 0, scale: 0.94, y: 12 }}
+              transition={{
+                duration: 0.52,
+                delay: Math.min(index * 0.06, 0.28),
+                ease: EASE_PRESS,
+                layout: { duration: 0.45, ease: EASE_PRESS },
+              }}
+            >
+              <img src={item.image} alt={item.title} loading="lazy" />
+              <div className="gallery-scrim" aria-hidden="true" />
+              <div className="gallery-caption">
+                <p>{item.category}</p>
+                <h3>{item.title}</h3>
+              </div>
+            </motion.article>
+          ))}
+        </AnimatePresence>
+      </motion.div>
+      <FadeIn y={14} delay={0.1}>
+        <p className="client-note">
+          Client photography is being added as the studio portfolio grows. Images shown
+          here are visual direction references, ready to be replaced with SM Graphics
+          work.
+        </p>
+      </FadeIn>
+    </RevealSection>
+  );
+}
+
+function WhySection() {
+  const prefersReduced = useReducedMotion();
+
+  return (
+    <RevealSection className="why-band">
+      <div className="section why-section">
         <ImageReveal
           className="why-image"
           src="https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=1000&q=85"
@@ -609,7 +813,7 @@ function Home() {
                 key={num}
                 initial={prefersReduced ? false : { opacity: 0, x: -16 }}
                 whileInView={{ opacity: 1, x: 0 }}
-                viewport={VIEWPORT_CARD}
+                viewport={VIEWPORT_ONCE}
                 transition={{ duration: 0.55, delay: 0.12 + i * 0.09, ease: EASE_PRESS }}
               >
                 <strong>{num}</strong>
@@ -618,263 +822,32 @@ function Home() {
             ))}
           </div>
         </div>
-      </RevealSection>
-
-      <RevealSection className="cta-band">
-        <FadeIn y={14}>
-          <p className="eyebrow">Have something in mind?</p>
-        </FadeIn>
-        <HeadingReveal>
-          Let’s make it
-          <br />
-          <em>worth keeping.</em>
-        </HeadingReveal>
-        <FadeIn y={18} delay={0.14}>
-          <WhatsAppButton label="Start your enquiry" />
-        </FadeIn>
-      </RevealSection>
-    </>
+      </div>
+    </RevealSection>
   );
 }
 
-function PageHero({ eyebrow, titleLines, text }) {
-  return (
-    <section className="page-hero">
-      <FadeIn onMount y={14} delay={0.04} as="p" className="eyebrow">
-        {eyebrow}
-      </FadeIn>
-      <WordReveal as="h1" delay={0.1} stagger={0.075} lines={titleLines} />
-      {text && (
-        <FadeIn onMount y={18} delay={0.36} as="p">
-          {text}
-        </FadeIn>
-      )}
-    </section>
-  );
-}
-
-function Services() {
-  const [filter, setFilter] = useState('All services');
-  const categories = ['All services', 'Printing services', 'Signage & branding'];
-  const visible =
-    filter === 'All services'
-      ? services
-      : services.filter((item) => item.category === filter);
-
-  return (
-    <>
-      <PageHero
-        eyebrow="The services"
-        titleLines={[
-          ['Make', 'your', 'brand'],
-          [{ text: 'impossible to miss.', italic: true }],
-        ]}
-        text="Print, signage and branded essentials with the finish and consistency your business deserves."
-      />
-      <section className="section catalogue-section">
-        <FadeIn y={14}>
-          <FilterTabs
-            categories={categories}
-            active={filter}
-            onChange={setFilter}
-            layoutId="services-filter-pill"
-          />
-        </FadeIn>
-        <motion.div className="service-grid" layout>
-          <AnimatePresence mode="popLayout">
-            {visible.map((service, index) => (
-              <ServiceCard
-                service={service}
-                key={service.title}
-                filterable
-                index={index}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      </section>
-    </>
-  );
-}
-
-function Products() {
-  const [filter, setFilter] = useState('All products');
-  const [query, setQuery] = useState('');
-  const categories = ['All products', 'Corporate gifts', 'Apparel'];
-  const visible = products.filter(
-    (item) =>
-      (filter === 'All products' || item.category === filter) &&
-      `${item.title} ${item.description}`.toLowerCase().includes(query.toLowerCase())
-  );
-
-  return (
-    <>
-      <PageHero
-        eyebrow="The catalogue"
-        titleLines={[
-          ['Gifts', 'with', 'a'],
-          [{ text: 'personal touch.', italic: true }],
-        ]}
-        text="Browse our collection of custom pieces and team apparel. Choose your favourite, then let’s make it yours."
-      />
-      <section className="section catalogue-section">
-        <FadeIn y={14} className="catalogue-controls">
-          <FilterTabs
-            categories={categories}
-            active={filter}
-            onChange={setFilter}
-            layoutId="products-filter-pill"
-          />
-          <label className="search">
-            <span>Search the catalogue</span>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. mug, jersey..."
-            />
-          </label>
-        </FadeIn>
-
-        <AnimatePresence mode="wait">
-          {visible.length ? (
-            <motion.div
-              key="product-grid"
-              className="product-grid"
-              layout
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.22 }}
-            >
-              <AnimatePresence mode="popLayout">
-                {visible.map((product, index) => (
-                  <ProductCard
-                    product={product}
-                    key={product.title}
-                    filterable
-                    index={index}
-                  />
-                ))}
-              </AnimatePresence>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="empty-state"
-              className="empty-state"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3, ease: EASE_PRESS }}
-            >
-              No pieces match that search. Try another word.
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
-    </>
-  );
-}
-
-function Gallery() {
-  const [filter, setFilter] = useState('All work');
-  const prefersReduced = useReducedMotion();
-  const categories = ['All work', ...new Set(gallery.map((item) => item.category))];
-  const visible =
-    filter === 'All work'
-      ? gallery
-      : gallery.filter((item) => item.category === filter);
-  const isFiltered = filter !== 'All work';
-
-  return (
-    <>
-      <PageHero
-        eyebrow="Selected work"
-        titleLines={[
-          ['Made', 'here.'],
-          [{ text: 'Made to last.', italic: true }],
-        ]}
-        text="A glimpse into the kind of thoughtful, tactile work we love to make. Your project could be next."
-      />
-      <section className="section gallery-section">
-        <FadeIn y={14}>
-          <FilterTabs
-            categories={categories}
-            active={filter}
-            onChange={setFilter}
-            layoutId="gallery-filter-pill"
-            className="gallery-filters"
-          />
-        </FadeIn>
-        <motion.div
-          className={`gallery-grid${isFiltered ? ' is-filtered' : ''}`}
-          layout={!prefersReduced}
-        >
-          <AnimatePresence mode="popLayout">
-            {visible.map((item, index) => (
-              <motion.article
-                className={`gallery-card gallery-${index % 6}`}
-                key={item.title}
-                layout={!prefersReduced}
-                initial={prefersReduced ? false : { opacity: 0, y: 28, scale: 0.96 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={VIEWPORT_ONCE}
-                exit={prefersReduced ? undefined : { opacity: 0, scale: 0.94, y: 12 }}
-                transition={{
-                  duration: 0.52,
-                  delay: Math.min(index * 0.06, 0.28),
-                  ease: EASE_PRESS,
-                  layout: { duration: 0.45, ease: EASE_PRESS },
-                }}
-              >
-                <img src={item.image} alt={item.title} loading="lazy" />
-                <div className="gallery-scrim" aria-hidden="true" />
-                <div className="gallery-caption">
-                  <p>{item.category}</p>
-                  <h3>{item.title}</h3>
-                </div>
-              </motion.article>
-            ))}
-          </AnimatePresence>
-        </motion.div>
-        <FadeIn y={14} delay={0.1}>
-          <p className="client-note">
-            Client photography is being added as the studio portfolio grows. Images shown
-            here are visual direction references, ready to be replaced with SM Graphics
-            work.
-          </p>
-        </FadeIn>
-      </section>
-    </>
-  );
-}
-
-function Contact() {
+function ContactSection() {
   const prefersReduced = useReducedMotion();
 
   return (
-    <>
-      <PageHero
-        eyebrow="About the studio"
-        titleLines={[
-          ['Small', 'studio.'],
-          [{ text: 'Big feeling.', italic: true }],
-        ]}
-        text="SM Graphics is a creative printing and customisation studio in Kumta, built around one simple belief: the things we make should mean something."
-      />
+    <div id="contact" className="contact-wrapper">
       <RevealSection className="section about-grid">
         <div className="about-statement">
           <FadeIn y={14}>
             <p className="eyebrow">SM Graphics × AI Zubair Productions</p>
           </FadeIn>
           <HeadingReveal>
-            We turn everyday ideas into something you can <em>hold on to.</em>
+            Small studio.
+            <br />
+            <em>Big feeling.</em>
           </HeadingReveal>
           <FadeIn y={18} delay={0.12}>
             <p>
-              Whether you are building a business, celebrating a person or bringing a team
-              together, we help you find the right format, finish and feeling. From a
-              single meaningful gift to a full brand rollout, we bring care to the
-              details.
+              SM Graphics is a creative printing and customisation studio in Kumta, built
+              around one simple belief: the things we make should mean something. Whether
+              you are building a business, celebrating a person or bringing a team
+              together, we help you find the right format, finish and feeling.
             </p>
           </FadeIn>
         </div>
@@ -988,72 +961,79 @@ function Contact() {
           <div className="map-label bottom">KARNATAKA · INDIA</div>
         </motion.div>
       </RevealSection>
-    </>
-  );
-}
 
-function AnimatedRoutes() {
-  const location = useLocation();
-
-  return (
-    <AnimatePresence
-      mode="wait"
-      onExitComplete={() => {
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      }}
-    >
-      <Routes location={location} key={location.pathname}>
-        <Route
-          path="/"
-          element={
-            <PageTransition>
-              <Home />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/services"
-          element={
-            <PageTransition>
-              <Services />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/products"
-          element={
-            <PageTransition>
-              <Products />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/gallery"
-          element={
-            <PageTransition>
-              <Gallery />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/contact"
-          element={
-            <PageTransition>
-              <Contact />
-            </PageTransition>
-          }
-        />
-      </Routes>
-    </AnimatePresence>
+      <RevealSection className="cta-band">
+        <FadeIn y={14}>
+          <p className="eyebrow">Have something in mind?</p>
+        </FadeIn>
+        <HeadingReveal>
+          Let’s make it
+          <br />
+          <em>worth keeping.</em>
+        </HeadingReveal>
+        <FadeIn y={18} delay={0.14}>
+          <WhatsAppButton label="Start your enquiry" />
+        </FadeIn>
+      </RevealSection>
+    </div>
   );
 }
 
 export default function App() {
+  const [activeSection, setActiveSection] = useActiveSection(sectionIdList);
+  const prefersReduced = useReducedMotion();
+
+  const navigateTo = useCallback(
+    (id) => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      setActiveSection(id);
+      target.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', id === 'home' ? '#' : `#${id}`);
+      }
+    },
+    [prefersReduced, setActiveSection]
+  );
+
+  // Support opening directly on a hash link like /#products.
+  useEffect(() => {
+    const hash = window.location.hash.replace('#', '');
+    if (hash && sectionIdList.includes(hash)) {
+      const timer = window.setTimeout(() => {
+        const el = document.getElementById(hash);
+        if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
-      <Layout>
-        <AnimatedRoutes />
-      </Layout>
+      <ScrollProgress />
+      <Navbar activeSection={activeSection} onNavigate={navigateTo} />
+      <SectionProgressRail
+        items={navItems}
+        activeId={activeSection}
+        onNavigate={navigateTo}
+      />
+      <main>
+        <HeroSection onNavigate={navigateTo} />
+        <MarqueeTrack items={marqueeItems} />
+        <ServicesSection />
+        <ScrollGraphicBand variant="light" label="PRINT • SIGNAGE • BRANDING" />
+        <ProductsSection />
+        <GallerySection />
+        <ScrollGraphicBand variant="warm" label="CRAFT • DETAIL • FINISH" />
+        <WhySection />
+        <ContactSection />
+      </main>
+      <WhatsAppFloat />
+      <Footer onNavigate={navigateTo} />
     </MotionConfig>
   );
 }

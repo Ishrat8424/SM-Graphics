@@ -332,7 +332,8 @@ export function ImageReveal({
   const isMobile = useIsMobile();
   const isInView = useInView(ref, VIEWPORT_ONCE);
 
-  const enableScrollFX = (parallax || zoomOnScroll) && !prefersReduced && !isMobile;
+  const enableScrollFX = (parallax || zoomOnScroll) && !prefersReduced;
+  const effectiveOffset = isMobile ? Math.round(parallaxOffset * 0.45) : parallaxOffset;
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -342,13 +343,17 @@ export function ImageReveal({
   const y = useTransform(
     scrollYProgress,
     [0, 1],
-    enableScrollFX && parallax ? [-parallaxOffset, parallaxOffset] : [0, 0]
+    enableScrollFX && parallax ? [-effectiveOffset, effectiveOffset] : [0, 0]
   );
 
   const scrollScale = useTransform(
     scrollYProgress,
     [0, 0.5, 1],
-    enableScrollFX && zoomOnScroll ? [1.08, 1.03, 1.0] : [1, 1, 1]
+    enableScrollFX && zoomOnScroll
+      ? isMobile
+        ? [1.05, 1.02, 1.0]
+        : [1.08, 1.03, 1.0]
+      : [1, 1, 1]
   );
 
   return (
@@ -378,15 +383,22 @@ export function HeroParallaxMedia({ children, className = '' }) {
   const ref = useRef(null);
   const prefersReduced = useReducedMotion();
   const isMobile = useIsMobile();
-  const disable = prefersReduced || isMobile;
 
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end start'],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], disable ? [0, 0] : [0, 64]);
-  const scale = useTransform(scrollYProgress, [0, 1], disable ? [1, 1] : [1, 1.07]);
+  const y = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : isMobile ? [0, 30] : [0, 64]
+  );
+  const scale = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [1, 1] : isMobile ? [1, 1.05] : [1, 1.07]
+  );
 
   return (
     <div ref={ref} className={className}>
@@ -398,7 +410,7 @@ export function HeroParallaxMedia({ children, className = '' }) {
       >
         <motion.div
           className="hero-media-parallax"
-          style={disable ? undefined : { y, scale }}
+          style={prefersReduced ? undefined : { y, scale }}
         >
           {children}
         </motion.div>
@@ -530,6 +542,218 @@ export function FilterTabs({ categories, active, onChange, layoutId = 'filter-pi
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Scroll-linked rotating print-studio seal SVG.
+ * Featherweight on mobile and desktop — rotates smoothly using GPU transform only.
+ */
+export function PrintScrollStamp({
+  label = 'PRINT • GIFT • BRAND • KUMTA • ',
+  tone = 'light',
+  className = '',
+  id = 'sm-stamp-path',
+}) {
+  const prefersReduced = useReducedMotion();
+  const isMobile = useIsMobile();
+  const { scrollYProgress } = useScroll();
+  const rotate = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : [0, isMobile ? 220 : 320]
+  );
+
+  return (
+    <div className={`print-stamp print-stamp-${tone} ${className}`.trim()} aria-hidden="true">
+      <motion.svg
+        viewBox="0 0 120 120"
+        className="print-stamp-svg"
+        style={prefersReduced ? undefined : { rotate }}
+      >
+        <defs>
+          <path
+            id={id}
+            d="M 60, 60 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0"
+          />
+        </defs>
+        <circle cx="60" cy="60" r="54" className="stamp-ring-outer" />
+        <circle cx="60" cy="60" r="31" className="stamp-ring-inner" />
+        <text className="stamp-text">
+          <textPath href={`#${id}`} startOffset="0%">
+            {label}
+          </textPath>
+        </text>
+      </motion.svg>
+      <span className="print-stamp-core" aria-hidden="true">✦</span>
+    </div>
+  );
+}
+
+/**
+ * Compact mobile-friendly editorial divider featuring print-studio crop marks,
+ * CMYK calibration dots, and scroll-scrubbed horizontal drift.
+ */
+export function ScrollGraphicBand({ variant = 'light', label = 'SM PRINT STUDIO · 300 DPI' }) {
+  const ref = useRef(null);
+  const prefersReduced = useReducedMotion();
+  const isMobile = useIsMobile();
+
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start end', 'end start'],
+  });
+
+  const shiftX = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : isMobile ? [-18, 18] : [-42, 42]
+  );
+  const spin = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : [0, 180]
+  );
+
+  return (
+    <div ref={ref} className={`scroll-graphic-band band-${variant}`} aria-hidden="true">
+      <div className="sgb-rule" />
+      <motion.div className="sgb-track" style={prefersReduced ? undefined : { x: shiftX }}>
+        <span className="sgb-cmyk">
+          <i className="dot-c" />
+          <i className="dot-m" />
+          <i className="dot-y" />
+          <i className="dot-k" />
+        </span>
+        <span className="sgb-label">{label}</span>
+        <motion.svg
+          viewBox="0 0 24 24"
+          className="sgb-reg"
+          style={prefersReduced ? undefined : { rotate: spin }}
+        >
+          <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M12 2v20M2 12h20" stroke="currentColor" strokeWidth="1.4" />
+        </motion.svg>
+        <span className="sgb-bars">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      </motion.div>
+      <div className="sgb-rule" />
+    </div>
+  );
+}
+
+/**
+ * Subtle geometric print-studio vector ornaments drifting on scroll behind sections.
+ * Pure SVG + GPU translate/rotate, completely safe on mobile with zero overflow.
+ */
+export function AmbientScrollShapes({ variant = 'dark' }) {
+  const ref = useRef(null);
+  const prefersReduced = useReducedMotion();
+  const isMobile = useIsMobile();
+
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start end', 'end start'],
+  });
+
+  const yOne = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : isMobile ? [-18, 22] : [-36, 42]
+  );
+  const yTwo = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : isMobile ? [16, -20] : [30, -38]
+  );
+  const rot = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : [-12, 24]
+  );
+
+  return (
+    <div ref={ref} className={`ambient-shapes ambient-${variant}`} aria-hidden="true">
+      <motion.svg
+        viewBox="0 0 120 120"
+        className="ambient-shape shape-circle"
+        style={prefersReduced ? undefined : { y: yOne, rotate: rot }}
+      >
+        <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" strokeWidth="1.2" strokeDasharray="5 7" />
+        <path d="M60 4v14M60 102v14M4 60h14M102 60h14" stroke="currentColor" strokeWidth="1.2" />
+      </motion.svg>
+      <motion.svg
+        viewBox="0 0 40 40"
+        className="ambient-shape shape-cross"
+        style={prefersReduced ? undefined : { y: yTwo, rotate: rot }}
+      >
+        <path d="M20 4v32M4 20h32" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="20" cy="20" r="5" fill="currentColor" />
+      </motion.svg>
+    </div>
+  );
+}
+
+/**
+ * Ultra-compact right-edge section indicator rail for single-page navigation.
+ * Appears after scrolling past the top hero; stays clear of the WhatsApp button.
+ */
+export function SectionProgressRail({ items, activeId, onNavigate }) {
+  const [visible, setVisible] = useState(false);
+  const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const next = window.scrollY > 240;
+        setVisible((prev) => (prev === next ? prev : next));
+        ticking = false;
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <div className="section-rail-wrap" style={{ pointerEvents: 'none' }}>
+      <motion.nav
+        className="section-rail"
+        aria-label="Section progress"
+        initial={false}
+        animate={{
+          opacity: visible ? 1 : 0,
+          x: visible ? 0 : 12,
+        }}
+        transition={{ duration: prefersReduced ? 0.01 : 0.28, ease: EASE_PRESS }}
+        style={{ pointerEvents: visible ? 'auto' : 'none' }}
+      >
+        {items.map(([id, label]) => {
+          const isActive = activeId === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`section-rail-dot${isActive ? ' active' : ''}`}
+              onClick={() => onNavigate(id)}
+              aria-label={`Jump to ${label}`}
+              aria-current={isActive ? 'location' : undefined}
+            >
+              <span className="rail-dot-core" />
+              <span className="rail-dot-label">{label}</span>
+            </button>
+          );
+        })}
+      </motion.nav>
     </div>
   );
 }
