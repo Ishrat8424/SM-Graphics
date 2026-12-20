@@ -181,7 +181,7 @@ function Navbar({ activeSection, onNavigate }) {
             whileHover={prefersReduced ? undefined : { scale: 1.07, rotate: -4 }}
             transition={SPRING_TACTILE}
           >
-            <img src="/sm-logo.svg" alt="SM Graphics logo" className="brand-mark-svg" />
+            <img src={`${import.meta.env.BASE_URL}sm-logo.svg`} alt="SM Graphics logo" className="brand-mark-svg" />
           </motion.span>
           <span>
             SM GRAPHICS
@@ -309,7 +309,7 @@ function Footer({ onNavigate }) {
             onClick={(e) => handleLinkClick(e, 'home')}
           >
             <span className="brand-mark">
-              <img src="/sm-logo.svg" alt="SM Graphics logo" className="brand-mark-svg" />
+              <img src={`${import.meta.env.BASE_URL}sm-logo.svg`} alt="SM Graphics logo" className="brand-mark-svg" />
             </span>
             <span>
               GRAPHICS
