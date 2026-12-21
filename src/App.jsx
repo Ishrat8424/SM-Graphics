@@ -616,7 +616,7 @@ function HeroSection({ onNavigate }) {
 
         <HeroParallaxMedia className="hero-art-frame">
           <StudioImage
-            src="https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=85"
+            src={`${import.meta.env.BASE_URL}hero3.png`}
             alt="SM Graphics creative studio with desktop monitor displaying brand designs, surrounded by personalised mugs, jerseys, photo frames, business cards and packaging"
             fetchPriority="high"
             width="1000"
