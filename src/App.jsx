@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import {
+  PreviewProvider,
+  StudioImage,
+  usePreview,
+} from "./components/QuickView";
+import { LogoReveal } from "./components/LogoReveal";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   MotionConfig,
   motion,
   useReducedMotion,
-} from 'framer-motion';
+} from "framer-motion";
 import {
   ArrowUpRight,
   Camera,
@@ -13,8 +19,8 @@ import {
   MessageCircle,
   Phone,
   X,
-} from 'lucide-react';
-import { gallery, products, services, waLink, waNumber } from './data';
+} from "lucide-react";
+import { gallery, products, services, waLink, waNumber } from "./data";
 import {
   AmbientScrollShapes,
   EASE_PRESS,
@@ -35,17 +41,18 @@ import {
   SectionProgressRail,
   VIEWPORT_ONCE,
   WordReveal,
-} from './components/Motion';
+} from "./components/Motion";
 
 const navItems = [
-  ['home', 'Home'],
-  ['services', 'Services'],
-  ['products', 'Products'],
-  ['gallery', 'Our Work'],
-  ['contact', 'About & Contact'],
+  ["home", "Home"],
+  ["services", "Services"],
+  ["products", "Products"],
+  ["gallery", "Our Work"],
+  ["about", "About"],
+  ["contact", "Contact"],
 ];
 
-const marqueeItems = ['PRINTING', 'CUSTOM GIFTS', 'BRANDING', 'TEAM APPAREL'];
+const marqueeItems = ["PRINTING", "CUSTOM GIFTS", "BRANDING", "TEAM APPAREL"];
 
 /**
  * Lightweight IntersectionObserver scroll-spy that highlights the active
@@ -66,7 +73,10 @@ function useActiveSection(sectionIds) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          visibleRatios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+          visibleRatios.set(
+            entry.target.id,
+            entry.isIntersecting ? entry.intersectionRatio : 0,
+          );
         });
 
         let bestId = null;
@@ -85,9 +95,9 @@ function useActiveSection(sectionIds) {
         }
       },
       {
-        rootMargin: '-18% 0px -45% 0px',
+        rootMargin: "-18% 0px -45% 0px",
         threshold: [0, 0.1, 0.25, 0.5, 0.75],
-      }
+      },
     );
 
     elements.forEach((el) => observer.observe(el));
@@ -95,14 +105,14 @@ function useActiveSection(sectionIds) {
     // Also handle reaching the very top of the page cleanly.
     const onScrollTop = () => {
       if (window.scrollY < 120) {
-        setActiveId('home');
+        setActiveId("home");
       }
     };
-    window.addEventListener('scroll', onScrollTop, { passive: true });
+    window.addEventListener("scroll", onScrollTop, { passive: true });
 
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', onScrollTop);
+      window.removeEventListener("scroll", onScrollTop);
     };
   }, [sectionIds]);
 
@@ -111,7 +121,11 @@ function useActiveSection(sectionIds) {
 
 const sectionIdList = navItems.map(([id]) => id);
 
-function WhatsAppButton({ label = 'Talk on WhatsApp', message, className = '' }) {
+function WhatsAppButton({
+  label = "Talk on WhatsApp",
+  message,
+  className = "",
+}) {
   return (
     <motion.a
       className={`button button-red ${className}`.trim()}
@@ -129,6 +143,8 @@ function WhatsAppButton({ label = 'Talk on WhatsApp', message, className = '' })
 
 function Navbar({ activeSection, onNavigate }) {
   const [open, setOpen] = useState(false);
+  const menuRef = useRef(null);
+  const toggleRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
   const prefersReduced = useReducedMotion();
 
@@ -144,21 +160,36 @@ function Navbar({ activeSection, onNavigate }) {
       });
     };
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
     if (!open) return undefined;
+    const links = () => [...menuRef.current.querySelectorAll("a, button")];
+    links()[0]?.focus();
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Tab") {
+        const controls = [toggleRef.current, ...links()];
+        const first = controls[0],
+          last = controls.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKeyDown);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
+      toggleRef.current?.focus({ preventScroll: true });
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
 
@@ -169,19 +200,27 @@ function Navbar({ activeSection, onNavigate }) {
   };
 
   return (
-    <header className={`site-header${scrolled ? ' scrolled' : ''}${open ? ' menu-open' : ''}`}>
+    <header
+      className={`site-header${scrolled ? " scrolled" : ""}${open ? " menu-open" : ""}`}
+    >
       <div className="nav-wrap">
         <a
           className="brand"
           href="#home"
-          onClick={(e) => handleLinkClick(e, 'home')}
+          onClick={(e) => handleLinkClick(e, "home")}
         >
           <motion.span
             className="brand-mark"
-            whileHover={prefersReduced ? undefined : { scale: 1.07, rotate: -4 }}
+            whileHover={
+              prefersReduced ? undefined : { scale: 1.07, rotate: -4 }
+            }
             transition={SPRING_TACTILE}
           >
-            <img src={`${import.meta.env.BASE_URL}sm-logo.svg`} alt="SM Graphics logo" className="brand-mark-svg" />
+            <StudioImage
+              src={`${import.meta.env.BASE_URL}sm-logo.svg`}
+              alt="SM Graphics logo"
+              className="brand-mark-svg"
+            />
           </motion.span>
           <span>
             SM GRAPHICS
@@ -198,8 +237,8 @@ function Navbar({ activeSection, onNavigate }) {
                 key={id}
                 href={`#${id}`}
                 onClick={(e) => handleLinkClick(e, id)}
-                className={`nav-link${isActive ? ' active' : ''}`}
-                aria-current={isActive ? 'location' : undefined}
+                className={`nav-link${isActive ? " active" : ""}`}
+                aria-current={isActive ? "location" : undefined}
               >
                 <span>{label}</span>
                 {isActive && (
@@ -218,17 +257,27 @@ function Navbar({ activeSection, onNavigate }) {
         <button
           type="button"
           className="menu-toggle"
+          ref={toggleRef}
+          aria-controls="mobile-navigation"
           aria-label="Toggle navigation"
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
-              key={open ? 'close' : 'menu'}
+              key={open ? "close" : "menu"}
               className="menu-toggle-icon"
-              initial={prefersReduced ? false : { opacity: 0, rotate: -45, scale: 0.85 }}
+              initial={
+                prefersReduced
+                  ? false
+                  : { opacity: 0, rotate: -45, scale: 0.85 }
+              }
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
-              exit={prefersReduced ? undefined : { opacity: 0, rotate: 45, scale: 0.85 }}
+              exit={
+                prefersReduced
+                  ? undefined
+                  : { opacity: 0, rotate: 45, scale: 0.85 }
+              }
               transition={{ duration: 0.18, ease: EASE_PRESS }}
             >
               {open ? <X size={24} /> : <Menu size={24} />}
@@ -242,6 +291,8 @@ function Navbar({ activeSection, onNavigate }) {
         {open && (
           <motion.nav
             className="mobile-nav"
+            ref={menuRef}
+            id="mobile-navigation"
             aria-label="Mobile navigation"
             initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -264,10 +315,14 @@ function Navbar({ activeSection, onNavigate }) {
                   <a
                     href={`#${id}`}
                     onClick={(e) => handleLinkClick(e, id)}
-                    className={isActive ? 'mobile-nav-link active' : 'mobile-nav-link'}
+                    className={
+                      isActive ? "mobile-nav-link active" : "mobile-nav-link"
+                    }
                   >
                     <span>{label}</span>
-                    {isActive && <span className="mobile-active-dot" aria-hidden="true" />}
+                    {isActive && (
+                      <span className="mobile-active-dot" aria-hidden="true" />
+                    )}
                   </a>
                 </motion.div>
               );
@@ -306,10 +361,14 @@ function Footer({ onNavigate }) {
           <a
             className="brand light"
             href="#home"
-            onClick={(e) => handleLinkClick(e, 'home')}
+            onClick={(e) => handleLinkClick(e, "home")}
           >
             <span className="brand-mark">
-              <img src={`${import.meta.env.BASE_URL}sm-logo.svg`} alt="SM Graphics logo" className="brand-mark-svg" />
+              <StudioImage
+                src={`${import.meta.env.BASE_URL}sm-logo.svg`}
+                alt="SM Graphics logo"
+                className="brand-mark-svg"
+              />
             </span>
             <span>
               GRAPHICS
@@ -337,7 +396,7 @@ function Footer({ onNavigate }) {
         </FadeIn>
         <FadeIn y={18} delay={0.16}>
           <p className="footer-label">Say hello</p>
-          <a href={`tel:+91${waNumber}`} className="footer-link">
+          <a href={`tel:+${waNumber}`} className="footer-link">
             +91 94829 13919
           </a>
           <a
@@ -379,7 +438,9 @@ function WhatsAppFloat() {
       whileHover={prefersReduced ? undefined : { scale: 1.08, y: -2 }}
       whileTap={{ scale: 0.95 }}
     >
-      {!prefersReduced && <span className="whatsapp-pulse" aria-hidden="true" />}
+      {!prefersReduced && (
+        <span className="whatsapp-pulse" aria-hidden="true" />
+      )}
       <MessageCircle size={24} />
     </motion.a>
   );
@@ -409,8 +470,8 @@ function SectionIntro({ eyebrow, title, text, action }) {
 }
 
 function ProductCard({ product, index = 0 }) {
+  const preview = usePreview();
   const prefersReduced = useReducedMotion();
-  const message = `Hello SM Graphics!\n\nI am interested in:\nProduct: ${product.title}\n\nPlease share the pricing and customization details.\n\nThank you!`;
 
   return (
     <motion.article
@@ -429,7 +490,7 @@ function ProductCard({ product, index = 0 }) {
       }}
     >
       <div className="image-frame">
-        <img src={product.image} alt={product.title} loading="lazy" />
+        <StudioImage src={product.image} alt={product.title} loading="lazy" />
         <span className="product-tag">{product.tag}</span>
         <div className="image-sheen" aria-hidden="true" />
       </div>
@@ -438,16 +499,19 @@ function ProductCard({ product, index = 0 }) {
         <h3>{product.title}</h3>
         <p>{product.description}</p>
         <div className="card-footer">
-          <span>Contact for Pricing</span>
-          <a
-            href={waLink(message)}
-            target="_blank"
-            rel="noreferrer"
-            className="enquire-link"
+          <button
+            className="details-button product-open"
+            onClick={(event) => {
+              event.currentTarget.focus();
+              preview(product);
+            }}
+            aria-label={`View details for ${product.title}`}
           >
-            <span>Enquire</span>
-            <ArrowUpRight size={16} className="enquire-arrow" />
-          </a>
+            View details
+          </button>
+          <span className="enquire-link" aria-hidden="true">
+            Enquire <ArrowUpRight size={16} className="enquire-arrow" />
+          </span>
         </div>
       </div>
     </motion.article>
@@ -455,6 +519,7 @@ function ProductCard({ product, index = 0 }) {
 }
 
 function ServiceCard({ service, index = 0 }) {
+  const preview = usePreview();
   const prefersReduced = useReducedMotion();
   const message = `Hello SM Graphics!\n\nI would like to enquire about: ${service.title}\n\nPlease share the details.\n\nThank you!`;
 
@@ -475,12 +540,19 @@ function ServiceCard({ service, index = 0 }) {
       }}
     >
       <div className="service-image-wrap">
-        <img src={service.image} alt={service.title} loading="lazy" />
+        <StudioImage src={service.image} alt={service.title} loading="lazy" />
       </div>
       <div className="service-card-body">
         <p className="card-category">{service.category}</p>
         <h3>{service.title}</h3>
         <p>{service.description}</p>
+        <button
+          className="details-button service-details"
+          onClick={() => preview(service)}
+          aria-label={`View details for ${service.title}`}
+        >
+          Explore service
+        </button>
         <a
           href={waLink(message)}
           target="_blank"
@@ -509,31 +581,27 @@ function HeroSection({ onNavigate }) {
           as="h1"
           delay={0.12}
           stagger={0.09}
-          lines={[
-            ['Turning'],
-            [{ text: 'memories', italic: true }],
-            ['into gifts.'],
-          ]}
+          lines={[["Design."], ["Print."], ["Personalise."]]}
         />
 
         <FadeIn onMount y={20} delay={0.42} as="p" className="hero-copy">
-          Thoughtful printing, personalisation and brand essentials made for the moments,
-          people and businesses that matter.
+          From creative graphic design and business branding to printing and
+          personalised gifts, we bring your ideas to life.
         </FadeIn>
 
         <FadeIn onMount y={20} delay={0.56} className="hero-actions">
           <motion.a
             className="button button-white"
-            href="#services"
+            href="#products"
             onClick={(e) => {
               e.preventDefault();
-              onNavigate('services');
+              onNavigate("products");
             }}
             whileHover={prefersReduced ? undefined : { y: -2 }}
             whileTap={{ scale: 0.97 }}
             transition={{ duration: 0.2, ease: EASE_PRESS }}
           >
-            Explore our services <ChevronRight size={17} />
+            Explore products <ChevronRight size={17} />
           </motion.a>
           <WhatsAppButton label="Contact on WhatsApp" />
         </FadeIn>
@@ -547,9 +615,12 @@ function HeroSection({ onNavigate }) {
         </FloatingElement>
 
         <HeroParallaxMedia className="hero-art-frame">
-          <img
+          <StudioImage
             src="https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=85"
-            alt="Premium printed stationery and design materials"
+            alt="SM Graphics creative studio with desktop monitor displaying brand designs, surrounded by personalised mugs, jerseys, photo frames, business cards and packaging"
+            fetchPriority="high"
+            width="1000"
+            height="1250"
           />
         </HeroParallaxMedia>
 
@@ -584,10 +655,14 @@ function HeroSection({ onNavigate }) {
 }
 
 function ServicesSection() {
-  const [filter, setFilter] = useState('All services');
-  const categories = ['All services', 'Printing services', 'Signage & branding'];
+  const [filter, setFilter] = useState("All services");
+  const categories = [
+    "All services",
+    "Printing services",
+    "Signage & branding",
+  ];
   const visible =
-    filter === 'All services'
+    filter === "All services"
       ? services
       : services.filter((item) => item.category === filter);
 
@@ -624,13 +699,15 @@ function ServicesSection() {
 }
 
 function ProductsSection() {
-  const [filter, setFilter] = useState('All products');
-  const [query, setQuery] = useState('');
-  const categories = ['All products', 'Corporate gifts', 'Apparel'];
+  const [filter, setFilter] = useState("All products");
+  const [query, setQuery] = useState("");
+  const categories = ["All products", "Corporate gifts", "Apparel"];
   const visible = products.filter(
     (item) =>
-      (filter === 'All products' || item.category === filter) &&
-      `${item.title} ${item.description}`.toLowerCase().includes(query.toLowerCase())
+      (filter === "All products" || item.category === filter) &&
+      `${item.title} ${item.description}`
+        .toLowerCase()
+        .includes(query.toLowerCase()),
   );
 
   return (
@@ -679,7 +756,11 @@ function ProductsSection() {
             >
               <AnimatePresence mode="popLayout">
                 {visible.map((product, index) => (
-                  <ProductCard product={product} key={product.title} index={index} />
+                  <ProductCard
+                    product={product}
+                    key={product.title}
+                    index={index}
+                  />
                 ))}
               </AnimatePresence>
             </motion.div>
@@ -702,28 +783,32 @@ function ProductsSection() {
 }
 
 function GallerySection() {
-  const [filter, setFilter] = useState('All work');
+  const preview = usePreview();
+  const [filter, setFilter] = useState("All work");
   const prefersReduced = useReducedMotion();
-  const categories = ['All work', ...new Set(gallery.map((item) => item.category))];
+  const categories = [
+    "All work",
+    ...new Set(gallery.map((item) => item.category)),
+  ];
   const visible =
-    filter === 'All work'
+    filter === "All work"
       ? gallery
       : gallery.filter((item) => item.category === filter);
-  const isFiltered = filter !== 'All work';
+  const isFiltered = filter !== "All work";
 
   return (
     <RevealSection id="gallery" className="section gallery-section has-ambient">
       <AmbientScrollShapes variant="light" />
       <SectionIntro
-        eyebrow="Selected work"
+        eyebrow="Ideas & inspiration"
         title={
           <>
-            Made here.
+            Your next idea.
             <br />
-            <em>Made to last.</em>
+            <em>Starts here.</em>
           </>
         }
-        text="A glimpse into the kind of thoughtful, tactile work we love to make. Your project could be next."
+        text="Explore visual references for printing, gifts and branding. These illustrative images are not completed customer projects."
       />
       <FadeIn y={14}>
         <FilterTabs
@@ -735,7 +820,7 @@ function GallerySection() {
         />
       </FadeIn>
       <motion.div
-        className={`gallery-grid${isFiltered ? ' is-filtered' : ''}`}
+        className={`gallery-grid${isFiltered ? " is-filtered" : ""}`}
         layout={!prefersReduced}
       >
         <AnimatePresence mode="popLayout">
@@ -744,10 +829,14 @@ function GallerySection() {
               className={`gallery-card gallery-${index % 6}`}
               key={item.title}
               layout={!prefersReduced}
-              initial={prefersReduced ? false : { opacity: 0, y: 28, scale: 0.96 }}
+              initial={
+                prefersReduced ? false : { opacity: 0, y: 28, scale: 0.96 }
+              }
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
               viewport={VIEWPORT_ONCE}
-              exit={prefersReduced ? undefined : { opacity: 0, scale: 0.94, y: 12 }}
+              exit={
+                prefersReduced ? undefined : { opacity: 0, scale: 0.94, y: 12 }
+              }
               transition={{
                 duration: 0.52,
                 delay: Math.min(index * 0.06, 0.28),
@@ -755,8 +844,13 @@ function GallerySection() {
                 layout: { duration: 0.45, ease: EASE_PRESS },
               }}
             >
-              <img src={item.image} alt={item.title} loading="lazy" />
+              <StudioImage src={item.image} alt={item.title} loading="lazy" />
               <div className="gallery-scrim" aria-hidden="true" />
+              <button
+                className="gallery-open"
+                onClick={() => preview(item, visible)}
+                aria-label={`View ${item.title}`}
+              />
               <div className="gallery-caption">
                 <p>{item.category}</p>
                 <h3>{item.title}</h3>
@@ -767,9 +861,9 @@ function GallerySection() {
       </motion.div>
       <FadeIn y={14} delay={0.1}>
         <p className="client-note">
-          Client photography is being added as the studio portfolio grows. Images shown
-          here are visual direction references, ready to be replaced with SM Graphics
-          work.
+          Client photography is being added as the studio portfolio grows.
+          Images shown here are visual direction references, ready to be
+          replaced with SM Graphics work.
         </p>
       </FadeIn>
     </RevealSection>
@@ -780,7 +874,7 @@ function WhySection() {
   const prefersReduced = useReducedMotion();
 
   return (
-    <RevealSection className="why-band">
+    <RevealSection id="about" className="why-band">
       <div className="section why-section">
         <ImageReveal
           className="why-image"
@@ -799,22 +893,27 @@ function WhySection() {
           </HeadingReveal>
           <FadeIn y={18} delay={0.1}>
             <p>
-              We pair reliable production with a personal, hands-on service. Every colour,
-              crop and finish is considered so the final piece feels unmistakably yours.
+              We pair reliable production with a personal, hands-on service.
+              Every colour, crop and finish is considered so the final piece
+              feels unmistakably yours.
             </p>
           </FadeIn>
           <div className="principles">
             {[
-              ['01', 'Local & personal'],
-              ['02', 'Detail-led production'],
-              ['03', 'Made for real moments'],
+              ["01", "Local & personal"],
+              ["02", "Detail-led production"],
+              ["03", "Made for real moments"],
             ].map(([num, label], i) => (
               <motion.div
                 key={num}
                 initial={prefersReduced ? false : { opacity: 0, x: -16 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={VIEWPORT_ONCE}
-                transition={{ duration: 0.55, delay: 0.12 + i * 0.09, ease: EASE_PRESS }}
+                transition={{
+                  duration: 0.55,
+                  delay: 0.12 + i * 0.09,
+                  ease: EASE_PRESS,
+                }}
               >
                 <strong>{num}</strong>
                 <span>{label}</span>
@@ -824,6 +923,46 @@ function WhySection() {
         </div>
       </div>
     </RevealSection>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section
+      className="section process-section"
+      aria-labelledby="process-title"
+    >
+      <div>
+        <p className="eyebrow">From idea to enquiry</p>
+        <h2 id="process-title">Let’s make it happen.</h2>
+      </div>
+      <ol className="process-steps">
+        {[
+          [
+            "Find your inspiration",
+            "Explore our products and printing services.",
+          ],
+          [
+            "Tell us what you need",
+            "Share your requirements through WhatsApp.",
+          ],
+          [
+            "Make it yours",
+            "Discuss your design and customisation with the studio.",
+          ],
+          [
+            "Confirm with us",
+            "Agree the details and place your order directly with SM Graphics.",
+          ],
+        ].map(([title, text]) => (
+          <li key={title}>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ol>
+      <WhatsAppButton label="Share your idea" />
+    </section>
   );
 }
 
@@ -844,10 +983,11 @@ function ContactSection() {
           </HeadingReveal>
           <FadeIn y={18} delay={0.12}>
             <p>
-              SM Graphics is a creative printing and customisation studio in Kumta, built
-              around one simple belief: the things we make should mean something. Whether
-              you are building a business, celebrating a person or bringing a team
-              together, we help you find the right format, finish and feeling.
+              SM Graphics is a creative printing and customisation studio in
+              Kumta, built around one simple belief: the things we make should
+              mean something. Whether you are building a business, celebrating a
+              person or bringing a team together, we help you find the right
+              format, finish and feeling.
             </p>
           </FadeIn>
         </div>
@@ -863,15 +1003,15 @@ function ContactSection() {
           <h3>Let’s talk about your next project.</h3>
           {[
             {
-              key: 'phone',
+              key: "phone",
               content: (
-                <a href={`tel:+91${waNumber}`} className="contact-line">
+                <a href={`tel:+${waNumber}`} className="contact-line">
                   <Phone size={18} /> +91 94829 13919
                 </a>
               ),
             },
             {
-              key: 'insta',
+              key: "insta",
               content: (
                 <a
                   href="https://www.instagram.com/smcustomhub/"
@@ -884,7 +1024,7 @@ function ContactSection() {
               ),
             },
             {
-              key: 'loc',
+              key: "loc",
               content: (
                 <span className="contact-line">
                   <span className="pin">✦</span> Masur Cross, Kumta, Karnataka
@@ -897,7 +1037,11 @@ function ContactSection() {
               initial={prefersReduced ? false : { opacity: 0, x: -12 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={VIEWPORT_ONCE}
-              transition={{ duration: 0.5, delay: 0.2 + idx * 0.08, ease: EASE_PRESS }}
+              transition={{
+                duration: 0.5,
+                delay: 0.2 + idx * 0.08,
+                ease: EASE_PRESS,
+              }}
             >
               {row.content}
             </motion.div>
@@ -918,8 +1062,8 @@ function ContactSection() {
           </HeadingReveal>
           <FadeIn y={18} delay={0.1}>
             <p>
-              Drop us a message before you visit so we can give your project the attention
-              it deserves.
+              Drop us a message before you visit so we can give your project the
+              attention it deserves.
             </p>
           </FadeIn>
           <FadeIn y={14} delay={0.16}>
@@ -945,12 +1089,18 @@ function ContactSection() {
           <div className="map-grid-lines" />
           <motion.div
             className="map-pin"
-            initial={prefersReduced ? false : { scale: 0.6, y: -24, opacity: 0, rotate: -45 }}
+            initial={
+              prefersReduced
+                ? false
+                : { scale: 0.6, y: -24, opacity: 0, rotate: -45 }
+            }
             whileInView={{ scale: 1, y: 0, opacity: 1, rotate: -45 }}
             viewport={VIEWPORT_ONCE}
             transition={{ duration: 0.7, delay: 0.18, ease: EASE_PRESS }}
           >
-            {!prefersReduced && <span className="map-pin-pulse" aria-hidden="true" />}
+            {!prefersReduced && (
+              <span className="map-pin-pulse" aria-hidden="true" />
+            )}
             <span className="map-pin-label">
               Masur Cross
               <br />
@@ -989,51 +1139,87 @@ export default function App() {
       if (!target) return;
       setActiveSection(id);
       target.scrollIntoView({
-        behavior: prefersReduced ? 'auto' : 'smooth',
-        block: 'start',
+        behavior: prefersReduced ? "auto" : "smooth",
+        block: "start",
       });
       if (window.history && window.history.replaceState) {
-        window.history.replaceState(null, '', id === 'home' ? '#' : `#${id}`);
+        window.history.replaceState(null, "", id === "home" ? "#" : `#${id}`);
       }
     },
-    [prefersReduced, setActiveSection]
+    [prefersReduced, setActiveSection],
   );
 
   // Support opening directly on a hash link like /#products.
   useEffect(() => {
-    const hash = window.location.hash.replace('#', '');
+    const hash = window.location.hash.replace("#", "");
     if (hash && sectionIdList.includes(hash)) {
       const timer = window.setTimeout(() => {
         const el = document.getElementById(hash);
-        if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        if (el) el.scrollIntoView({ behavior: "auto", block: "start" });
       }, 60);
       return () => window.clearTimeout(timer);
     }
     return undefined;
   }, []);
 
+  useEffect(() => {
+    const onVisibility = () => {
+      document.documentElement.classList.toggle("tab-hidden", document.hidden);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    const finePointer = window.matchMedia(
+      "(hover: hover) and (pointer: fine)",
+    ).matches;
+    const onPointerMove = (e) => {
+      const card = e.target.closest?.(".product-card, .service-card");
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    };
+    if (finePointer)
+      document.addEventListener("pointermove", onPointerMove, {
+        passive: true,
+      });
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (finePointer)
+        document.removeEventListener("pointermove", onPointerMove);
+    };
+  }, []);
+
   return (
-    <MotionConfig reducedMotion="user">
-      <ScrollProgress />
-      <Navbar activeSection={activeSection} onNavigate={navigateTo} />
-      <SectionProgressRail
-        items={navItems}
-        activeId={activeSection}
-        onNavigate={navigateTo}
-      />
-      <main>
-        <HeroSection onNavigate={navigateTo} />
-        <MarqueeTrack items={marqueeItems} />
-        <ServicesSection />
-        <ScrollGraphicBand variant="light" label="PRINT • SIGNAGE • BRANDING" />
-        <ProductsSection />
-        <GallerySection />
-        <ScrollGraphicBand variant="warm" label="CRAFT • DETAIL • FINISH" />
-        <WhySection />
-        <ContactSection />
-      </main>
-      <WhatsAppFloat />
-      <Footer onNavigate={navigateTo} />
-    </MotionConfig>
+    <PreviewProvider>
+      <MotionConfig reducedMotion="user">
+        <LogoReveal />
+        <ScrollProgress />
+        <Navbar activeSection={activeSection} onNavigate={navigateTo} />
+        <SectionProgressRail
+          items={navItems}
+          activeId={activeSection}
+          onNavigate={navigateTo}
+        />
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <main id="main-content" tabIndex={-1}>
+          <HeroSection onNavigate={navigateTo} />
+          <MarqueeTrack items={marqueeItems} />
+          <ServicesSection />
+          <ScrollGraphicBand
+            variant="light"
+            label="PRINT • SIGNAGE • BRANDING"
+          />
+          <ProductsSection />
+          <GallerySection />
+          <ScrollGraphicBand variant="warm" label="CRAFT • DETAIL • FINISH" />
+          <WhySection />
+          <HowItWorks />
+          <ContactSection />
+        </main>
+        <WhatsAppFloat />
+        <Footer onNavigate={navigateTo} />
+      </MotionConfig>
+    </PreviewProvider>
   );
 }

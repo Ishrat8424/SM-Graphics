@@ -43,3 +43,30 @@ export const gallery = [
   { category: 'Packaging design', title: 'The first impression', image: image('photo-1606857521015-7f9fcf423740', 900, 1200) },
   { category: 'Corporate branding', title: 'Built to belong', image: image('photo-1523726491678-bf852e717f6a', 1200, 900) },
 ];
+
+// Preferences for an enquiry, not a promise of available sizes, colours or materials.
+export const occasions = ['Birthday', 'Anniversary', 'Wedding', 'Corporate Event', 'Festival', 'College Event', 'Personal Gift', 'Other'];
+const field = (name, label, placeholder = '', type = 'text') => ({ name, label, placeholder, type });
+const photo = field('photo', 'Photo requirements', 'Describe the photo; send the file in WhatsApp');
+const message = field('message', 'Personalised message');
+const logo = field('logo', 'Logo requirements', 'Describe your logo; send the file in WhatsApp');
+const colour = field('colour', 'Preferred colour', 'Subject to confirmation');
+const mugFields = [photo, field('name', 'Name to print'), logo, message];
+const jerseyFields = [field('size', 'Requested size / size breakdown'), field('player', 'Player name(s)'), field('number', 'Jersey number(s)'), field('teamLogo', 'Team logo requirements', 'Send the logo in WhatsApp'), colour];
+const frameFields = [field('frameSize', 'Requested frame size', 'Include units; availability to be confirmed'), photo, message, field('frameColour', 'Preferred frame colour', 'Subject to confirmation')];
+const printingFields = [field('dimensions', 'Requested dimensions', 'Include units'), field('material', 'Preferred material', 'Ask the studio if unsure'), field('design', 'Design requirements')];
+export const customisationFields = {
+  'Sublimation Mug': mugFields,
+  'Sublimation Magic Mug': mugFields,
+  'Sublimation Cushion Print': [photo, field('name', 'Name to print'), message, colour],
+  'Sublimation MDF Keychain': [photo, field('name', 'Name to print'), logo, message],
+  'UV Acrylic Frame': frameFields,
+  'Sublimation Marble Frame': frameFields,
+  'Birthday & Anniversary Frame': frameFields,
+  'Kabaddi Jerseys': jerseyFields,
+  'Cricket Jerseys': jerseyFields,
+  'Volleyball Jerseys': jerseyFields,
+  'Football Jerseys': jerseyFields,
+  'Polo T-Shirts': [field('size', 'Requested size / size breakdown'), logo, field('design', 'Design requirements'), colour],
+  ...Object.fromEntries(services.map(item => [item.title, printingFields])),
+};

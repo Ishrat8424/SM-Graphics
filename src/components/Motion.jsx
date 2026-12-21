@@ -1,3 +1,4 @@
+import { StudioImage } from './QuickView';
 import { useEffect, useRef, useState } from 'react';
 import {
   motion,
@@ -368,7 +369,7 @@ export function ImageReveal({
           className={`motion-image-inner${enableScrollFX && parallax ? ' has-parallax' : ''}`}
           style={enableScrollFX ? { y, scale: scrollScale } : undefined}
         >
-          <img src={src} alt={alt} loading={loading} className={imgClassName} />
+          <StudioImage src={src} alt={alt} loading={loading} className={imgClassName} />
         </motion.div>
       </motion.div>
     </div>
@@ -519,15 +520,15 @@ export function ScrollCue({ targetId, label = 'Scroll to explore' }) {
  */
 export function FilterTabs({ categories, active, onChange, layoutId = 'filter-pill', className = '' }) {
   return (
-    <div className={`filter-row ${className}`.trim()} role="tablist">
+    <div className={`filter-row ${className}`.trim()} role="group" aria-label="Filter by category">
       {categories.map((category) => {
         const isActive = active === category;
         return (
           <button
             key={category}
             type="button"
-            role="tab"
-            aria-selected={isActive}
+
+            aria-pressed={isActive}
             className={isActive ? 'filter active' : 'filter'}
             onClick={() => onChange(category)}
           >
