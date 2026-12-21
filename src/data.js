@@ -3,36 +3,38 @@ export const waLink = (message = 'Hello SM Graphics! I would like to know more a
   `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
 
 const image = (id, width = 1000, height = 800) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
+const localImage = (filename) =>
+  `${import.meta.env.BASE_URL}${filename.split('/').map(encodeURIComponent).join('/')}`;
 
 export const services = [
-  { category: 'Printing services', title: 'Large Format Printing', description: 'High-impact prints for storefronts, events and campaigns, finished with sharp colour and clean detail.', image: image('photo-1561070791-2526d30994b5') },
-  { category: 'Printing services', title: 'Flex Banner Printing', description: 'Weather-ready banners that help your message stand out from the road to the reception desk.', image: image('photo-1556740749-887f6717d7e4') },
-  { category: 'Printing services', title: 'Eco Solvent & UV Printing', description: 'Durable, vivid output across flexible and rigid surfaces for indoor and outdoor applications.', image: image('photo-1618005198919-d3d4b5a92ead') },
-  { category: 'Printing services', title: 'Backlight & UV Star Flex', description: 'Luminous brand moments and premium sign faces designed to keep working after dark.', image: image('photo-1558655146-d09347e92766') },
-  { category: 'Printing services', title: 'Offset Printing', description: 'Crisp, consistent business stationery and print collateral for brands that care about every touchpoint.', image: image('photo-1544816155-12df9643f363') },
-  { category: 'Printing services', title: 'Backdrop Printing', description: 'Photo-ready backdrops for launches, celebrations, stage moments and brand activations.', image: image('photo-1505236858219-8359eb29e329') },
-  { category: 'Signage & branding', title: 'Sign Boards', description: 'Clear, confident signage that gives your business a memorable address.', image: image('photo-1523726491678-bf852e717f6a') },
-  { category: 'Signage & branding', title: 'Vinyl Stickering with Foam Sheet', description: 'Custom-cut lettering, graphics and practical surface branding with a polished finish.', image: image('photo-1561214115-f2f134cc4912') },
-  { category: 'Signage & branding', title: 'Pamphlet Printing', description: 'Compact, persuasive print pieces for offers, openings and local campaigns.', image: image('photo-1586075010923-2dd4570fb338') },
-  { category: 'Signage & branding', title: 'Brochure Printing', description: 'A tactile, structured way to tell your story, explain your offering and build trust.', image: image('photo-1542626991-cbc4e32524cc') },
-  { category: 'Signage & branding', title: 'Visiting Cards', description: 'Small-format brand ambassadors with a premium feel and a lasting first impression.', image: image('photo-1556742049-0cfed4f6a45d') },
-  { category: 'Signage & branding', title: 'Packaging Design', description: 'Thoughtful packaging graphics that make the unboxing moment part of your brand.', image: image('photo-1606857521015-7f9fcf423740') },
-  { category: 'Signage & branding', title: 'Mold Stickering & Cutting', description: 'Precision stickers and cut shapes for products, displays and custom applications.', image: image('photo-1586953208448-b95a79798f07') },
+  { category: 'Printing services', title: 'Large Format Printing', description: 'High-impact prints for storefronts, events and campaigns, finished with sharp colour and clean detail.', image: localImage('Large Format Printing.png') },
+  { category: 'Printing services', title: 'Flex Banner Printing', description: 'Weather-ready banners that help your message stand out from the road to the reception desk.', image: localImage('Flex Banner Printing.png') },
+  { category: 'Printing services', title: 'Eco Solvent & UV Printing', description: 'Durable, vivid output across flexible and rigid surfaces for indoor and outdoor applications.', image: localImage('Eco Solvent and UV Printing.png') },
+  { category: 'Printing services', title: 'Backlight & UV Star Flex', description: 'Luminous brand moments and premium sign faces designed to keep working after dark.', image: localImage('Backlight UV Star Flex.png') },
+  { category: 'Printing services', title: 'Offset Printing', description: 'Crisp, consistent business stationery and print collateral for brands that care about every touchpoint.', image: localImage('Offset Printing.png') },
+  { category: 'Printing services', title: 'Backdrop Printing', description: 'Photo-ready backdrops for launches, celebrations, stage moments and brand activations.', image: localImage('Backdrop Printing.png') },
+  { category: 'Signage & branding', title: 'Sign Boards', description: 'Clear, confident signage that gives your business a memorable address.', image: localImage('Sign Boards.png') },
+  { category: 'Signage & branding', title: 'Vinyl Stickering with Foam Sheet', description: 'Custom-cut lettering, graphics and practical surface branding with a polished finish.', image: localImage('Vinyl Stickering with Foam Sheet.png') },
+  { category: 'Signage & branding', title: 'Pamphlet Printing', description: 'Compact, persuasive print pieces for offers, openings and local campaigns.', image: localImage('Pamphlet Printing.png') },
+  { category: 'Signage & branding', title: 'Brochure Printing', description: 'A tactile, structured way to tell your story, explain your offering and build trust.', image: localImage('Brochure.png') },
+  { category: 'Signage & branding', title: 'Visiting Cards', description: 'Small-format brand ambassadors with a premium feel and a lasting first impression.', image: localImage('Visiting Cards.png') },
+  { category: 'Signage & branding', title: 'Packaging Design', description: 'Thoughtful packaging graphics that make the unboxing moment part of your brand.', image: localImage('Packaging Design.png') },
+  { category: 'Signage & branding', title: 'Mold Stickering & Cutting', description: 'Precision stickers and cut shapes for products, displays and custom applications.', image: localImage('Mold Stickering Cutting.png') },
 ];
 
 export const products = [
-  { category: 'Corporate gifts', title: 'Sublimation Mug', description: 'A personal, full-colour keepsake made for everyday moments.', image: image('photo-1514228742587-6b1558fcca3d'), tag: 'Gift classic' },
-  { category: 'Corporate gifts', title: 'Sublimation Magic Mug', description: 'A heat-reveal surprise that turns a thoughtful gift into a moment.', image: image('photo-1577937927133-66ef06acdf18'), tag: 'Interactive' },
-  { category: 'Corporate gifts', title: 'Sublimation Cushion Print', description: 'Soft, expressive and made to live in the heart of a home.', image: image('photo-1584100936595-c0654b55a2e2'), tag: 'Home' },
-  { category: 'Corporate gifts', title: 'Sublimation MDF Keychain', description: 'A compact custom piece that keeps a name, team or memory close.', image: image('photo-1600185365483-26d7a4cc7519'), tag: 'Keepsake' },
-  { category: 'Corporate gifts', title: 'UV Acrylic Frame', description: 'A clear, contemporary frame for a premium display finish.', image: image('photo-1513519245088-0e12902e5a38'), tag: 'Premium' },
-  { category: 'Corporate gifts', title: 'Sublimation Marble Frame', description: 'A timeless photo gift with the character of a stone-inspired base.', image: image('photo-1556228578-8c89e6adf883'), tag: 'Elegant' },
-  { category: 'Corporate gifts', title: 'Birthday & Anniversary Frame', description: 'Celebrate the date, the people and the story behind it.', image: image('photo-1513151233558-d860c5398176'), tag: 'Celebration' },
-  { category: 'Apparel', title: 'Kabaddi Jerseys', description: 'Match-day energy, custom numbers and a team identity you can wear.', image: image('photo-1517466787929-bc90951d0974'), tag: 'Teamwear' },
-  { category: 'Apparel', title: 'Cricket Jerseys', description: 'Performance-ready team apparel designed around your colours.', image: image('photo-1531415074968-036ba1b575da'), tag: 'Teamwear' },
-  { category: 'Apparel', title: 'Volleyball Jerseys', description: 'Distinctive kits for teams that show up as one.', image: image('photo-1612872087720-bb876e2e67d1'), tag: 'Teamwear' },
-  { category: 'Apparel', title: 'Football Jerseys', description: 'Custom jerseys that bring club spirit from the pitch to the streets.', image: image('photo-1579952363873-27f3bade9f55'), tag: 'Teamwear' },
-  { category: 'Apparel', title: 'Polo T-Shirts', description: 'A polished uniform for restaurants, hotels and growing businesses.', image: image('photo-1521572163474-6864f9cf17ab'), tag: 'Business wear' },
+  { category: 'Corporate gifts', title: 'Sublimation Mug', description: 'A personal, full-colour keepsake made for everyday moments.', image: localImage('gifting/Sublimation Mug.png'), tag: 'Gift classic' },
+  { category: 'Corporate gifts', title: 'Sublimation Magic Mug', description: 'A heat-reveal surprise that turns a thoughtful gift into a moment.', image: localImage('gifting/Sublimation Magic Mug.png'), tag: 'Interactive' },
+  { category: 'Corporate gifts', title: 'Sublimation Cushion Print', description: 'Soft, expressive and made to live in the heart of a home.', image: localImage('gifting/Sublimation Cushion Print.png'), tag: 'Home' },
+  { category: 'Corporate gifts', title: 'Sublimation MDF Keychain', description: 'A compact custom piece that keeps a name, team or memory close.', image: localImage('gifting/Sublimation MDF Keychain.png'), tag: 'Keepsake' },
+  { category: 'Corporate gifts', title: 'UV Acrylic Frame', description: 'A clear, contemporary frame for a premium display finish.', image: localImage('gifting/UV Acrylic Frame.png'), tag: 'Premium' },
+  { category: 'Corporate gifts', title: 'Sublimation Marble Frame', description: 'A timeless photo gift with the character of a stone-inspired base.', image: localImage('gifting/Sublimation Marble Frame.png'), tag: 'Elegant' },
+  { category: 'Corporate gifts', title: 'Birthday & Anniversary Frame', description: 'Celebrate the date, the people and the story behind it.', image: localImage('gifting/Birthday and Anniversary Frame.png'), tag: 'Celebration' },
+  { category: 'Apparel', title: 'Kabaddi Jerseys', description: 'Match-day energy, custom numbers and a team identity you can wear.', image: localImage('gifting/Kabaddi Jerseys.png'), tag: 'Teamwear' },
+  { category: 'Apparel', title: 'Cricket Jerseys', description: 'Performance-ready team apparel designed around your colours.', image: localImage('gifting/Cricket Jerseys.png'), tag: 'Teamwear' },
+  { category: 'Apparel', title: 'Volleyball Jerseys', description: 'Distinctive kits for teams that show up as one.', image: localImage('gifting/volleyball jerseys.png'), tag: 'Teamwear' },
+  { category: 'Apparel', title: 'Football Jerseys', description: 'Custom jerseys that bring club spirit from the pitch to the streets.', image: localImage('gifting/footballJerseys.png'), tag: 'Teamwear' },
+  { category: 'Apparel', title: 'Polo T-Shirts', description: 'A polished uniform for restaurants, hotels and growing businesses.', image: localImage('gifting/Polo T-Shirts.png'), tag: 'Business wear' },
 ];
 
 export const gallery = [
