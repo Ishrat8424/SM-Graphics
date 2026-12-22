@@ -4,6 +4,8 @@ import {
   usePreview,
 } from "./components/QuickView";
 import { LogoReveal } from "./components/LogoReveal";
+import { LiquidHeroImage } from "./components/LiquidHeroImage";
+import { VenomSymbiote } from "./components/VenomSymbiote";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
@@ -603,7 +605,9 @@ function HeroSection({ onNavigate }) {
           >
             Explore products <ChevronRight size={17} />
           </motion.a>
-          <WhatsAppButton label="Contact on WhatsApp" />
+          <VenomSymbiote>
+            <WhatsAppButton label="Contact on WhatsApp" className="venom-cta" />
+          </VenomSymbiote>
         </FadeIn>
       </div>
 
@@ -615,7 +619,7 @@ function HeroSection({ onNavigate }) {
         </FloatingElement>
 
         <HeroParallaxMedia className="hero-art-frame">
-          <StudioImage
+          <LiquidHeroImage
             src={`${import.meta.env.BASE_URL}hero3.png`}
             alt="SM Graphics creative studio with desktop monitor displaying brand designs, surrounded by personalised mugs, jerseys, photo frames, business cards and packaging"
             fetchPriority="high"
