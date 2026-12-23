@@ -31,7 +31,6 @@ import {
 import { gallery, products, services, waLink, waNumber } from "./data";
 import {
   AmbientScrollShapes,
-  ChipScroller,
   EASE_PRESS,
   EASE_SOFT,
   FadeIn,
@@ -768,15 +767,21 @@ function HeroSection({ onNavigate }) {
 
 function ServicesSection() {
   const [filter, setFilter] = useState("All services");
+  const [expanded, setExpanded] = useState(false);
   const categories = [
     "All services",
     "Printing services",
     "Signage & branding",
   ];
+  const handleFilter = (category) => {
+    setFilter(category);
+    setExpanded(false);
+  };
   const visible =
     filter === "All services"
       ? services
       : services.filter((item) => item.category === filter);
+  const displayed = expanded ? visible : visible.slice(0, 6);
 
   return (
     <RevealSection id="services" className="section">
@@ -795,17 +800,30 @@ function ServicesSection() {
         <FilterTabs
           categories={categories}
           active={filter}
-          onChange={setFilter}
+          onChange={handleFilter}
           layoutId="services-filter-pill"
         />
       </FadeIn>
-      <motion.div className="service-grid" layout>
+      <motion.div id="services-grid" className="service-grid" layout>
         <AnimatePresence mode="popLayout">
-          {visible.map((service, index) => (
+          {displayed.map((service, index) => (
             <ServiceCard service={service} key={service.title} index={index} />
           ))}
         </AnimatePresence>
       </motion.div>
+      {visible.length > 6 && (
+        <div className="catalogue-more">
+          <button
+            type="button"
+            className="button button-red catalogue-toggle"
+            onClick={() => setExpanded((isExpanded) => !isExpanded)}
+            aria-expanded={expanded}
+            aria-controls="services-grid"
+          >
+            View {expanded ? "Less" : "More"}
+          </button>
+        </div>
+      )}
     </RevealSection>
   );
 }
@@ -813,7 +831,12 @@ function ServicesSection() {
 function ProductsSection() {
   const [filter, setFilter] = useState("All products");
   const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const categories = ["All products", "Corporate gifts", "Apparel"];
+  const handleFilter = (category) => {
+    setFilter(category);
+    setExpanded(false);
+  };
   const visible = products.filter(
     (item) =>
       (filter === "All products" || item.category === filter) &&
@@ -821,6 +844,7 @@ function ProductsSection() {
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
+  const displayed = expanded ? visible : visible.slice(0, 6);
 
   return (
     <RevealSection id="products" className="section dark-section has-ambient">
@@ -842,19 +866,17 @@ function ProductsSection() {
           <FilterTabs
             categories={categories}
             active={filter}
-            onChange={setFilter}
+            onChange={handleFilter}
             layoutId="products-filter-pill"
-          />
-          <ChipScroller
-            items={categories.map((category) => ({ id: category, label: category }))}
-            activeId={filter === "All products" ? "All products" : filter}
-            onNavigate={setFilter}
           />
           <label className="search">
             <span>Search the catalogue</span>
             <input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setExpanded(false);
+              }}
               placeholder="e.g. mug, jersey..."
             />
           </label>
@@ -864,6 +886,7 @@ function ProductsSection() {
           {visible.length ? (
             <motion.div
               key="product-grid"
+              id="products-grid"
               className="product-grid"
               layout
               initial={{ opacity: 0 }}
@@ -872,7 +895,7 @@ function ProductsSection() {
               transition={{ duration: 0.22 }}
             >
               <AnimatePresence mode="popLayout">
-                {visible.map((product, index) => (
+                {displayed.map((product, index) => (
                   <ProductCard
                     product={product}
                     key={product.title}
@@ -894,6 +917,19 @@ function ProductsSection() {
             </motion.div>
           )}
         </AnimatePresence>
+        {visible.length > 6 && (
+          <div className="catalogue-more">
+            <button
+              type="button"
+              className="button button-red catalogue-toggle"
+              onClick={() => setExpanded((isExpanded) => !isExpanded)}
+              aria-expanded={expanded}
+              aria-controls="products-grid"
+            >
+              View {expanded ? "Less" : "More"}
+            </button>
+          </div>
+        )}
       </div>
     </RevealSection>
   );
