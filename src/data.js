@@ -42,7 +42,7 @@ export const gallery = [
   { category: 'Apparel', title: 'Polo apparel', image: localImage('happy customers/poladired.webp') },
   { category: 'Photo frames', title: 'A moment to keep', image: localImage('happy customers/photp frame.webp') },
   { category: 'Photo frames', title: 'Marble frame', image: localImage('happy customers/marbel_frame.webp') },
-  { category: 'Light boards', title: 'Bright ideas', image: localImage('happy customers/light board.webp') },
+  { category: 'Backlight & UV Backlight Boards', title: 'Bright ideas', image: localImage('happy customers/light board.webp') },
   { category: 'Photo frames', title: 'Made to be treasured', image: localImage('happy customers/frame.webp') },
 ];
 
