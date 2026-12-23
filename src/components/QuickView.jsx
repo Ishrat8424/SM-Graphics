@@ -5,8 +5,6 @@ import {
   ArrowLeft,
   ArrowRight,
   MessageCircle,
-  Volume2,
-  VolumeX,
   Calendar,
   Sparkles,
   SlidersHorizontal,
@@ -16,7 +14,7 @@ import {
   Plus,
   Check,
 } from 'lucide-react';
-import { waLink, customisationFields } from '../data';
+import { waLink, customisationFields, occasions } from '../data';
 import { VenomSymbiote } from './VenomSymbiote';
 
 const PreviewContext = createContext(null);
@@ -75,9 +73,10 @@ function EnquiryForm({ item }) {
   const fields = customisationFields[item.title] || [];
   const [quantity, setQuantity] = useState('1');
   const [occasion, setOccasion] = useState('');
-  const [customValues, setCustomValues] = useState({});
   const [delivery, setDelivery] = useState('');
-  const [requirements, setRequirements] = useState('');
+  const [customisationDetails, setCustomisationDetails] = useState('');
+  const [attachments, setAttachments] = useState([]);
+  const acceptsAttachments = fields.some((field) => /photo|logo/i.test(`${field.name} ${field.label}`));
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -95,14 +94,6 @@ function EnquiryForm({ item }) {
     setQuantity(String(next));
   };
 
-  const handleCustomChange = (name, value) => {
-    setCustomValues((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const activeCustomEntries = fields
-    .map((field) => ({ label: field.label, value: String(customValues[field.name] || '').trim() }))
-    .filter((entry) => entry.value);
-
   const submit = (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -116,10 +107,8 @@ function EnquiryForm({ item }) {
     setIsSubmitting(true);
     const lines = ['Hello SM Graphics!', '', `Product: ${item.title}`, `Quantity: ${count}`];
     if (occasion.trim()) lines.push(`Occasion: ${occasion.trim()}`);
-    activeCustomEntries.forEach(({ label, value }) => {
-      lines.push(`${label}: ${value}`);
-    });
-    if (requirements.trim()) lines.push(`Customisation requirements: ${requirements.trim()}`);
+    if (customisationDetails.trim()) lines.push(`Customisation details: ${customisationDetails.trim()}`);
+    if (attachments.length) lines.push(`Files to attach in WhatsApp: ${attachments.map((file) => file.name).join(', ')}`);
     if (delivery.trim()) lines.push(`Required by: ${delivery.trim()}`);
     lines.push('', 'Please confirm availability, delivery and pricing.');
     window.open(waLink(lines.join('\n')), '_blank', 'noopener,noreferrer');
@@ -136,28 +125,6 @@ function EnquiryForm({ item }) {
           <label htmlFor="enquiry-quantity" className="widget-title">
             Quantity <span aria-hidden="true">*</span>
           </label>
-          <button
-            type="button"
-            className={`sound-toggle${soundEnabled ? ' is-on' : ''}`}
-            onClick={() => setSoundEnabled((prev) => !prev)}
-            aria-pressed={soundEnabled}
-            aria-label={soundEnabled ? 'Mute quantity sound' : 'Enable quantity sound'}
-            title={soundEnabled ? 'Sound on' : 'Sound off'}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={soundEnabled ? 'sound-on' : 'sound-off'}
-                className="icon-blur-swap"
-                initial={prefersReduced ? false : { opacity: 0, filter: 'blur(3px)', scale: 0.85 }}
-                animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
-                exit={prefersReduced ? undefined : { opacity: 0, filter: 'blur(3px)', scale: 0.85 }}
-                transition={{ duration: 0.16 }}
-              >
-                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-              </motion.span>
-            </AnimatePresence>
-            <span>{soundEnabled ? 'Sound' : 'Muted'}</span>
-          </button>
         </div>
 
         <div className="glass-qty-row">
@@ -220,42 +187,28 @@ function EnquiryForm({ item }) {
         <label htmlFor="enquiry-occasion" className="widget-title">
           <Sparkles size={15} /> Occasion
         </label>
-        <input
+        <select
           id="enquiry-occasion"
           name="occasion"
-          type="text"
-          maxLength={200}
           className="glass-input"
-          placeholder="e.g. Birthday, Wedding, Corporate Event"
           value={occasion}
           onChange={(event) => setOccasion(event.target.value)}
-        />
+        >
+          <option value="">Select an occasion (optional)</option>
+          {occasions.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
       </motion.div>
 
-      {/* Dynamic customization widgets */}
-      {fields.length > 0 && (
-        <motion.div className="glass-widget" {...widgetMotion(0.1, prefersReduced)}>
-          <div className="widget-title">
-            <SlidersHorizontal size={15} /> Customisation details
-          </div>
-          <div className="glass-fields-grid">
-            {fields.map((field) => (
-              <div key={field.name} className="enquiry-field">
-                <label htmlFor={`enquiry-${field.name}`}>{field.label}</label>
-                <input
-                  id={`enquiry-${field.name}`}
-                  name={field.name}
-                  type={field.type || 'text'}
-                  className="glass-input"
-                  placeholder={field.placeholder}
-                  value={customValues[field.name] || ''}
-                  onChange={(event) => handleCustomChange(field.name, event.target.value)}
-                />
-              </div>
-            ))}
-          </div>
-        </motion.div>
-      )}
+      <motion.div className="glass-widget" {...widgetMotion(0.1, prefersReduced)}>
+        <label htmlFor="enquiry-customisation" className="widget-title"><SlidersHorizontal size={15} /> Customisation details</label>
+        <textarea id="enquiry-customisation" name="customisation" rows={4} maxLength={2000} className="glass-input" placeholder="Describe the design, names, message, colours, sizes or other requirements..." value={customisationDetails} onChange={(event) => setCustomisationDetails(event.target.value)} />
+      </motion.div>
+
+      {acceptsAttachments && <motion.div className="glass-widget" {...widgetMotion(0.12, prefersReduced)}>
+        <label htmlFor="enquiry-files" className="widget-title"><MessageSquareText size={15} /> Add photo or logo (optional)</label>
+        <input id="enquiry-files" className="glass-input" type="file" accept="image/*,.pdf" multiple onChange={(event) => setAttachments(Array.from(event.target.files || []))} />
+        {attachments.length > 0 && <small>{attachments.map((file) => file.name).join(', ')} — attach these files in WhatsApp.</small>}
+      </motion.div>}
 
       {/* Delivery date glass widget */}
       <motion.div className="glass-widget" {...widgetMotion(0.14, prefersReduced)}>
@@ -270,23 +223,6 @@ function EnquiryForm({ item }) {
           min={minDate}
           value={delivery}
           onChange={(event) => setDelivery(event.target.value)}
-        />
-      </motion.div>
-
-      {/* Additional requirements glass widget */}
-      <motion.div className="glass-widget" {...widgetMotion(0.18, prefersReduced)}>
-        <label htmlFor="enquiry-requirements" className="widget-title">
-          <MessageSquareText size={15} /> Additional requirements
-        </label>
-        <textarea
-          id="enquiry-requirements"
-          name="requirements"
-          rows={3}
-          maxLength={2000}
-          className="glass-input"
-          placeholder="Tell us how you would like to customise this product..."
-          value={requirements}
-          onChange={(event) => setRequirements(event.target.value)}
         />
       </motion.div>
 
@@ -320,12 +256,7 @@ function EnquiryForm({ item }) {
               <dd>{occasion}</dd>
             </div>
           )}
-          {activeCustomEntries.map(({ label, value }) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
+          {customisationDetails.trim() && <div><dt>Customisation</dt><dd>{customisationDetails.trim()}</dd></div>}
           {delivery && (
             <div>
               <dt>Required by</dt>

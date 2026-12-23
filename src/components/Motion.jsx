@@ -758,3 +758,60 @@ export function SectionProgressRail({ items, activeId, onNavigate }) {
     </div>
   );
 }
+
+/**
+ * Chip scroller for horizontal category navigation when categories overflow.
+ */
+export function ChipScroller({ items, activeId, onNavigate, className = '' }) {
+  const prefersReduced = useReducedMotion();
+  const ref = useRef(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const scroller = ref.current;
+    if (!scroller) return undefined;
+    const updateEdges = () => {
+      setEdges({ left: scroller.scrollLeft > 2, right: scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2 });
+    };
+    updateEdges();
+    scroller.addEventListener('scroll', updateEdges, { passive: true });
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(scroller);
+    return () => { scroller.removeEventListener('scroll', updateEdges); observer.disconnect(); };
+  }, [items.length]);
+
+  useEffect(() => {
+    const active = ref.current?.querySelector('.chip.active');
+    active?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+  }, [activeId, prefersReduced]);
+
+  return (
+    <div
+      className={`chip-scroller ${className}`.trim()}
+      role="navigation"
+      aria-label="Category navigation"
+      data-edge-left={edges.left}
+      data-edge-right={edges.right}
+    >
+      {edges.left && <span className="chip-scroller-edge chip-scroller-edge-left" aria-hidden="true" />}
+      <div className="chip-scroller-track" ref={ref}>
+        {items.map((item) => (
+          <motion.button
+            key={item.id}
+            type="button"
+            className={`chip chip-scroller-item${item.id === activeId ? ' active' : ''}`}
+            aria-current={item.id === activeId ? 'true' : undefined}
+            onClick={() => onNavigate(item.id)}
+            whileHover={prefersReduced ? undefined : { y: -1, scale: 1.015 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+            transition={prefersReduced ? { duration: 0 } : SPRING_TACTILE}
+          >
+            {item.id === activeId && <motion.span className="chip-active-pill" layoutId="chip-active-pill" transition={prefersReduced ? { duration: 0 } : SPRING_TACTILE} aria-hidden="true" />}
+            <span className="chip-label">{item.label}</span>
+          </motion.button>
+        ))}
+      </div>
+      {edges.right && <span className="chip-scroller-edge chip-scroller-edge-right" aria-hidden="true" />}
+    </div>
+  );
+}

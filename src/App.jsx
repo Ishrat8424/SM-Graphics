@@ -20,11 +20,18 @@ import {
   Menu,
   MessageCircle,
   Phone,
+  Home,
+  Layers3,
+  Package,
+  Images,
+  Info,
+  Contact,
   X,
 } from "lucide-react";
 import { gallery, products, services, waLink, waNumber } from "./data";
 import {
   AmbientScrollShapes,
+  ChipScroller,
   EASE_PRESS,
   EASE_SOFT,
   FadeIn,
@@ -122,6 +129,7 @@ function useActiveSection(sectionIds) {
 }
 
 const sectionIdList = navItems.map(([id]) => id);
+const navIcons = { home: Home, services: Layers3, products: Package, gallery: Images, about: Info, contact: Contact };
 
 function WhatsAppButton({
   label = "Talk on WhatsApp",
@@ -146,6 +154,7 @@ function WhatsAppButton({
 function Navbar({ activeSection, onNavigate }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
+  const navRef = useRef(null);
   const toggleRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
   const prefersReduced = useReducedMotion();
@@ -166,10 +175,46 @@ function Navbar({ activeSection, onNavigate }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Swipe to close mobile menu
+  useEffect(() => {
+    let startX = 0;
+    let endX = 0;
+    const swipeThreshold = 50;
+
+    const handleTouchStart = (e) => {
+      startX = e.changedTouches[0].clientX;
+    };
+
+    const handleTouchEnd = (e) => {
+      endX = e.changedTouches[0].clientX;
+      const diff = startX - endX;
+
+      if (Math.abs(diff) > swipeThreshold) {
+        setOpen(false);
+      }
+    };
+
+    const menu = document.getElementById("mobile-navigation");
+    if (menu) {
+      menu.addEventListener("touchstart", handleTouchStart, { passive: true });
+      menu.addEventListener("touchend", handleTouchEnd, { passive: true });
+    }
+
+    return () => {
+      if (menu) {
+        menu.removeEventListener("touchstart", handleTouchStart);
+        menu.removeEventListener("touchend", handleTouchEnd);
+      }
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return undefined;
     const links = () => [...menuRef.current.querySelectorAll("a, button")];
     links()[0]?.focus();
+    menuRef.current
+      ?.querySelector(".mobile-nav-link.active")
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
     const onKeyDown = (e) => {
       if (e.key === "Escape") setOpen(false);
       if (e.key === "Tab") {
@@ -201,6 +246,56 @@ function Navbar({ activeSection, onNavigate }) {
     onNavigate(id);
   };
 
+  // Proximity-based dock magnification, kept lightweight and desktop-only.
+  const handleNavPointerMove = (event) => {
+    if (prefersReduced || event.pointerType !== "mouse") return;
+    const links = navRef.current?.querySelectorAll(".nav-link");
+    if (!links?.length) return;
+
+    links.forEach((link) => {
+      const rect = link.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
+      const influence = Math.max(0, 1 - distance / 105);
+      link.style.setProperty("--dock-scale", (1 + influence * 0.13).toFixed(3));
+      link.style.setProperty("--dock-lift", `${(-influence * 3).toFixed(1)}px`);
+    });
+  };
+
+  const resetNavDock = () => {
+    navRef.current?.querySelectorAll(".nav-link").forEach((link) => {
+      link.style.setProperty("--dock-scale", "1");
+      link.style.setProperty("--dock-lift", "0px");
+    });
+  };
+
+  // Focus management for desktop nav links
+  useEffect(() => {
+    const handleFocus = (e) => {
+      const links = document.querySelectorAll(".nav-link");
+      links.forEach((link) => link.classList.remove("focus-visible"));
+      e.currentTarget.classList.add("focus-visible");
+    };
+
+    const handleBlur = (e) => {
+      e.currentTarget.classList.remove("focus-visible");
+    };
+
+    const navLinks = document.querySelectorAll(".nav-link");
+    navLinks.forEach((link) => {
+      link.addEventListener("focus", handleFocus);
+      link.addEventListener("blur", handleBlur);
+    });
+
+    return () => {
+      navLinks.forEach((link) => {
+        link.removeEventListener("focus", handleFocus);
+        link.removeEventListener("blur", handleBlur);
+      });
+    };
+  }, []);
+
   return (
     <header
       className={`site-header${scrolled ? " scrolled" : ""}${open ? " menu-open" : ""}`}
@@ -231,26 +326,39 @@ function Navbar({ activeSection, onNavigate }) {
         </a>
 
         {/* Desktop navigation */}
-        <nav className="nav-links" aria-label="Primary navigation">
+        <nav
+          className="nav-links"
+          aria-label="Primary navigation"
+          ref={navRef}
+          onPointerMove={handleNavPointerMove}
+          onPointerLeave={resetNavDock}
+        >
           {navItems.map(([id, label]) => {
             const isActive = activeSection === id;
+            const Icon = navIcons[id];
             return (
-              <a
+              <motion.a
                 key={id}
                 href={`#${id}`}
                 onClick={(e) => handleLinkClick(e, id)}
                 className={`nav-link${isActive ? " active" : ""}`}
                 aria-current={isActive ? "location" : undefined}
+                whileTap={prefersReduced ? undefined : { scale: 0.94 }}
               >
-                <span>{label}</span>
                 {isActive && (
                   <motion.span
-                    className="nav-active-line"
-                    layoutId="nav-active-line"
-                    transition={SPRING_TACTILE}
+                    className="nav-bubble"
+                    layoutId="nav-bubble"
+                    transition={prefersReduced ? { duration: 0 } : SPRING_TACTILE}
+                    aria-hidden="true"
                   />
                 )}
-              </a>
+                <motion.span className="nav-icon" animate={isActive && !prefersReduced ? { y: [0, -3, 0], rotate: [0, -8, 0] } : { y: 0, rotate: 0 }} transition={{ duration: 0.38, type: "spring", stiffness: 420, damping: 18 }}><Icon size={15} strokeWidth={2} /></motion.span>
+                <span className="nav-label">{label}</span>
+                {isActive && (
+                  <motion.span className="nav-active-line" layoutId="nav-active-line" transition={SPRING_TACTILE} />
+                )}
+              </motion.a>
             );
           })}
           <WhatsAppButton label="Start a conversation" />
@@ -320,11 +428,11 @@ function Navbar({ activeSection, onNavigate }) {
                     className={
                       isActive ? "mobile-nav-link active" : "mobile-nav-link"
                     }
+                    aria-current={isActive ? "location" : undefined}
                   >
+                    {(() => { const Icon = navIcons[id]; return <Icon size={17} aria-hidden="true" />; })()}
                     <span>{label}</span>
-                    {isActive && (
-                      <span className="mobile-active-dot" aria-hidden="true" />
-                    )}
+                    {isActive && <motion.span className="mobile-active-dot" layoutId="mobile-active-dot" aria-hidden="true" />}
                   </a>
                 </motion.div>
               );
@@ -736,6 +844,11 @@ function ProductsSection() {
             active={filter}
             onChange={setFilter}
             layoutId="products-filter-pill"
+          />
+          <ChipScroller
+            items={categories.map((category) => ({ id: category, label: category }))}
+            activeId={filter === "All products" ? "All products" : filter}
+            onNavigate={setFilter}
           />
           <label className="search">
             <span>Search the catalogue</span>
