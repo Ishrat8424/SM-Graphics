@@ -812,7 +812,7 @@ function GallerySection() {
             <em>Starts here.</em>
           </>
         }
-        text="Explore visual references for printing, gifts and branding. These illustrative images are not completed customer projects."
+        text="Take a look at signs, apparel and keepsakes made for our customers."
       />
       <FadeIn y={14}>
         <FilterTabs
@@ -865,9 +865,7 @@ function GallerySection() {
       </motion.div>
       <FadeIn y={14} delay={0.1}>
         <p className="client-note">
-          Client photography is being added as the studio portfolio grows.
-          Images shown here are visual direction references, ready to be
-          replaced with SM Graphics work.
+          A few customer favourites from the SM Graphics studio.
         </p>
       </FadeIn>
     </RevealSection>

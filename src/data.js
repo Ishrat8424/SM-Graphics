@@ -2,7 +2,6 @@ export const waNumber = '919482913919';
 export const waLink = (message = 'Hello SM Graphics! I would like to know more about your services.') =>
   `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
 
-const image = (id, width = 1000, height = 800) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
 const localImage = (filename) =>
   `${import.meta.env.BASE_URL}${filename.split('/').map(encodeURIComponent).join('/')}`;
 
@@ -38,12 +37,12 @@ export const products = [
 ];
 
 export const gallery = [
-  { category: 'Printing projects', title: 'Print with presence', image: image('photo-1586953208448-b95a79798f07', 1200, 900) },
-  { category: 'Sign boards', title: 'Make your mark', image: image('photo-1561214115-f2f134cc4912', 900, 1200) },
-  { category: 'Customised gifts', title: 'Made meaningful', image: image('photo-1514228742587-6b1558fcca3d', 900, 1200) },
-  { category: 'Jersey printing', title: 'Wear your colours', image: image('photo-1517466787929-bc90951d0974', 1200, 900) },
-  { category: 'Packaging design', title: 'The first impression', image: image('photo-1606857521015-7f9fcf423740', 900, 1200) },
-  { category: 'Corporate branding', title: 'Built to belong', image: image('photo-1523726491678-bf852e717f6a', 1200, 900) },
+  { category: 'Sign boards', title: 'Stand-out signage', image: localImage('happy customers/stand_board.webp') },
+  { category: 'Apparel', title: 'Polo apparel', image: localImage('happy customers/poladired.webp') },
+  { category: 'Photo frames', title: 'A moment to keep', image: localImage('happy customers/photp frame.webp') },
+  { category: 'Photo frames', title: 'Marble frame', image: localImage('happy customers/marbel_frame.webp') },
+  { category: 'Light boards', title: 'Bright ideas', image: localImage('happy customers/light board.webp') },
+  { category: 'Photo frames', title: 'Made to be treasured', image: localImage('happy customers/frame.webp') },
 ];
 
 // Preferences for an enquiry, not a promise of available sizes, colours or materials.
