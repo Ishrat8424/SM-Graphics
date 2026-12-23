@@ -317,9 +317,9 @@ function Navbar({ activeSection, onNavigate }) {
             transition={SPRING_TACTILE}
           >
             <StudioImage
-              src={`${import.meta.env.BASE_URL}sm-logo.svg`}
+              src={`${import.meta.env.BASE_URL}sm-logo.webp`}
               alt="SM Graphics logo"
-              className="brand-mark-svg"
+              className="brand-mark-image"
             />
           </motion.span>
           <span>
@@ -471,9 +471,9 @@ function Footer({ onNavigate }) {
           >
             <span className="brand-mark">
               <StudioImage
-                src={`${import.meta.env.BASE_URL}sm-logo.svg`}
+                src={`${import.meta.env.BASE_URL}sm-logo.webp`}
                 alt="SM Graphics logo"
-                className="brand-mark-svg"
+                className="brand-mark-image"
               />
             </span>
             <span>
