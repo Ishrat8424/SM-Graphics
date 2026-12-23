@@ -236,15 +236,11 @@ em {
   opacity: 0.76;
   color: var(--paper);
   transform-origin: center bottom;
-  scale: var(--dock-scale, 1);
-  translate: 0 var(--dock-lift, 0px);
+  transform: var(--dock-transform, translate3d(0, 0, 0) scale(1));
   transition:
     opacity 0.22s var(--ease-press),
-    gap 0.24s var(--ease-press),
     color 0.22s var(--ease-press),
-    scale 0.16s ease-out,
-    translate 0.16s ease-out;
-  will-change: scale, translate;
+    transform 0.16s ease-out;
 }
 
 .nav-link:hover,
@@ -276,24 +272,29 @@ em {
 .nav-link.active,
 .nav-link:hover,
 .nav-link:focus-visible {
-  gap: 7px;
+  gap: 0;
 }
 
 .nav-icon {
   display: inline-flex;
   flex: 0 0 auto;
-  width: 0;
+  width: 16px;
+  margin-right: 7px;
   opacity: 0;
-  overflow: hidden;
+  transform: translateX(-4px);
   color: var(--primary);
-  transition: width 0.22s var(--ease-press), opacity 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.22s var(--ease-press);
 }
 
 .nav-link.active .nav-icon,
 .nav-link:hover .nav-icon,
 .nav-link:focus-visible .nav-icon {
-  width: 16px;
   opacity: 1;
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link, .nav-icon { transition: none !important; }
 }
 
 .nav-link.active {

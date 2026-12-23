@@ -154,6 +154,8 @@ function Navbar({ activeSection, onNavigate }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const navRef = useRef(null);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const dockFrameRef = useRef(0);
   const toggleRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
   const prefersReduced = useReducedMotion();
@@ -248,25 +250,27 @@ function Navbar({ activeSection, onNavigate }) {
   // Proximity-based dock magnification, kept lightweight and desktop-only.
   const handleNavPointerMove = (event) => {
     if (prefersReduced || event.pointerType !== "mouse") return;
-    const links = navRef.current?.querySelectorAll(".nav-link");
-    if (!links?.length) return;
-
-    links.forEach((link) => {
-      const rect = link.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
-      const influence = Math.max(0, 1 - distance / 105);
-      link.style.setProperty("--dock-scale", (1 + influence * 0.13).toFixed(3));
-      link.style.setProperty("--dock-lift", `${(-influence * 3).toFixed(1)}px`);
+    pointerRef.current.x = event.clientX;
+    pointerRef.current.y = event.clientY;
+    if (dockFrameRef.current) return;
+    dockFrameRef.current = requestAnimationFrame(() => {
+      dockFrameRef.current = 0;
+      const links = navRef.current?.querySelectorAll(".nav-link");
+      if (!links?.length) return;
+      const { x, y } = pointerRef.current;
+      links.forEach((link) => {
+        const rect = link.getBoundingClientRect();
+        const distance = Math.hypot(x - (rect.left + rect.width / 2), y - (rect.top + rect.height / 2));
+        const influence = Math.max(0, 1 - distance / 105);
+        link.style.setProperty("--dock-transform", `translate3d(0, ${(-influence * 3).toFixed(1)}px, 0) scale(${(1 + influence * 0.13).toFixed(3)})`);
+      });
     });
   };
 
   const resetNavDock = () => {
-    navRef.current?.querySelectorAll(".nav-link").forEach((link) => {
-      link.style.setProperty("--dock-scale", "1");
-      link.style.setProperty("--dock-lift", "0px");
-    });
+    if (dockFrameRef.current) cancelAnimationFrame(dockFrameRef.current);
+    dockFrameRef.current = 0;
+    navRef.current?.querySelectorAll(".nav-link").forEach((link) => link.style.removeProperty("--dock-transform"));
   };
 
   // Focus management for desktop nav links
@@ -329,35 +333,28 @@ function Navbar({ activeSection, onNavigate }) {
           className="nav-links"
           aria-label="Primary navigation"
           ref={navRef}
-          onPointerMove={handleNavPointerMove}
-          onPointerLeave={resetNavDock}
+          // Desktop proximity magnification temporarily disabled for diagnosis.
         >
           {navItems.map(([id, label]) => {
             const isActive = activeSection === id;
             const Icon = navIcons[id];
             return (
-              <motion.a
+              <a
                 key={id}
                 href={`#${id}`}
                 onClick={(e) => handleLinkClick(e, id)}
                 className={`nav-link${isActive ? " active" : ""}`}
                 aria-current={isActive ? "location" : undefined}
-                whileTap={prefersReduced ? undefined : { scale: 0.94 }}
               >
                 {isActive && (
-                  <motion.span
-                    className="nav-bubble"
-                    layoutId="nav-bubble"
-                    transition={prefersReduced ? { duration: 0 } : SPRING_TACTILE}
-                    aria-hidden="true"
-                  />
+                  <span className="nav-bubble" aria-hidden="true" />
                 )}
-                <motion.span className="nav-icon" animate={isActive && !prefersReduced ? { y: [0, -3, 0], rotate: [0, -8, 0] } : { y: 0, rotate: 0 }} transition={{ duration: 0.38, type: "spring", stiffness: 420, damping: 18 }}><Icon size={15} strokeWidth={2} /></motion.span>
+                <span className="nav-icon"><Icon size={15} strokeWidth={2} /></span>
                 <span className="nav-label">{label}</span>
                 {isActive && (
-                  <motion.span className="nav-active-line" layoutId="nav-active-line" transition={SPRING_TACTILE} />
+                  <span className="nav-active-line" />
                 )}
-              </motion.a>
+              </a>
             );
           })}
           <WhatsAppButton label="Start a conversation" />
@@ -804,13 +801,13 @@ function ServicesSection() {
           layoutId="services-filter-pill"
         />
       </FadeIn>
-      <motion.div id="services-grid" className="service-grid" layout>
+      <div id="services-grid" className="service-grid">
         <AnimatePresence mode="popLayout">
           {displayed.map((service, index) => (
             <ServiceCard service={service} key={service.title} index={index} />
           ))}
         </AnimatePresence>
-      </motion.div>
+      </div>
       {visible.length > 6 && (
         <div className="catalogue-more">
           <button
