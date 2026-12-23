@@ -620,7 +620,7 @@ function HeroSection({ onNavigate }) {
 
         <HeroParallaxMedia className="hero-art-frame">
           <LiquidHeroImage
-            src={`${import.meta.env.BASE_URL}hero3.png`}
+            src={`${import.meta.env.BASE_URL}photoes/hero3.webp`}
             alt="SM Graphics creative studio with desktop monitor displaying brand designs, surrounded by personalised mugs, jerseys, photo frames, business cards and packaging"
             fetchPriority="high"
             width="1000"
@@ -882,8 +882,8 @@ function WhySection() {
       <div className="section why-section">
         <ImageReveal
           className="why-image"
-          src="https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=1000&q=85"
-          alt="Print studio tools and crafted paper details"
+          src={`${import.meta.env.BASE_URL}about.webp`}
+          alt="SM Graphics team and studio"
           parallax
           parallaxOffset={24}
           zoomOnScroll
