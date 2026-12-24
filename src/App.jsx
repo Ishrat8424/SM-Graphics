@@ -653,22 +653,25 @@ function ServiceCard({ service, index = 0 }) {
         <p className="card-category">{service.category}</p>
         <h3>{service.title}</h3>
         <p>{service.description}</p>
-        <button
-          className="details-button service-details"
-          onClick={() => preview(service)}
-          aria-label={`View details for ${service.title}`}
-        >
-          Explore service
-        </button>
-        <a
-          href={waLink(message)}
-          target="_blank"
-          rel="noreferrer"
-          className="text-link enquire-link"
-        >
-          <span>Enquire on WhatsApp</span>
-          <ArrowUpRight size={16} className="enquire-arrow" />
-        </a>
+        <div className="service-card-footer">
+          <button
+            className="details-button service-details"
+            onClick={() => preview(service)}
+            aria-label={`View details for ${service.title}`}
+          >
+            View Details
+          </button>
+          <a
+            href={waLink(message)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-link enquire-link"
+            aria-label={`Enquire about ${service.title} on WhatsApp`}
+          >
+            <span>Enquire</span>
+            <ArrowUpRight size={16} className="enquire-arrow" />
+          </a>
+        </div>
       </div>
     </motion.article>
   );

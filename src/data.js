@@ -14,9 +14,9 @@ export const services = [
   { category: 'Printing services', title: 'Backdrop Printing', description: 'Photo-ready backdrops for launches, celebrations, stage moments and brand activations.', image: localImage('photoes/Backdrop Printing.webp') },
   { category: 'Signage & branding', title: 'Sign Boards', description: 'Clear, confident signage that gives your business a memorable address.', image: localImage('photoes/Sign Boards.webp') },
   { category: 'Signage & branding', title: 'Vinyl Stickering with Foam Sheet', description: 'Custom-cut lettering, graphics and practical surface branding with a polished finish.', image: localImage('photoes/Vinyl Stickering with Foam Sheet.webp') },
-  { category: 'Signage & branding', title: 'Pamphlet Printing', description: 'Compact, persuasive print pieces for offers, openings and local campaigns.', image: localImage('photoes/Pamphlet Printing.webp') },
-  { category: 'Signage & branding', title: 'Brochure Printing', description: 'A tactile, structured way to tell your story, explain your offering and build trust.', image: localImage('photoes/Brochure.webp') },
-  { category: 'Signage & branding', title: 'Visiting Cards', description: 'Small-format brand ambassadors with a premium feel and a lasting first impression.', image: localImage('photoes/Visiting Cards.webp') },
+  { category: 'Printing services', title: 'Pamphlet Printing', description: 'Compact, persuasive print pieces for offers, openings and local campaigns.', image: localImage('photoes/Pamphlet Printing.webp') },
+  { category: 'Printing services', title: 'Brochure Printing', description: 'A tactile, structured way to tell your story, explain your offering and build trust.', image: localImage('photoes/Brochure.webp') },
+  { category: 'Printing services', title: 'Visiting Cards', description: 'Small-format brand ambassadors with a premium feel and a lasting first impression.', image: localImage('photoes/Visiting Cards.webp') },
   { category: 'Signage & branding', title: 'Packaging Design', description: 'Thoughtful packaging graphics that make the unboxing moment part of your brand.', image: localImage('photoes/Packaging Design.webp') },
   { category: 'Signage & branding', title: 'Mold Stickering & Cutting', description: 'Precision stickers and cut shapes for products, displays and custom applications.', image: localImage('photoes/Mold Stickering Cutting.webp') },
 ];
@@ -56,7 +56,6 @@ const colour = field('colour', 'Preferred colour', 'Subject to confirmation');
 const mugFields = [photo, field('name', 'Name to print'), logo, message];
 const jerseyFields = [field('size', 'Requested size / size breakdown'), field('player', 'Player name(s)'), field('number', 'Jersey number(s)'), field('teamLogo', 'Team logo requirements', 'Send the logo in WhatsApp'), colour];
 const frameFields = [field('frameSize', 'Requested frame size', 'Include units; availability to be confirmed'), photo, message, field('frameColour', 'Preferred frame colour', 'Subject to confirmation')];
-const printingFields = [field('dimensions', 'Requested dimensions', 'Include units'), field('material', 'Preferred material', 'Ask the studio if unsure'), field('design', 'Design requirements')];
 export const customisationFields = {
   'Sublimation Mug': mugFields,
   'Sublimation Magic Mug': mugFields,
@@ -71,5 +70,4 @@ export const customisationFields = {
   'Volleyball Jerseys': jerseyFields,
   'Football Jerseys': jerseyFields,
   'Polo T-Shirts': [field('size', 'Requested size / size breakdown'), logo, field('design', 'Design requirements'), colour],
-  ...Object.fromEntries(services.map(item => [item.title, printingFields])),
 };

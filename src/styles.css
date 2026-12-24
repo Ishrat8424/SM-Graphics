@@ -875,6 +875,7 @@ textarea {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
 }
 
 .service-card h3 {
@@ -888,15 +889,38 @@ textarea {
   line-height: 1.55;
 }
 
+.service-card-body > p:not(.card-category) {
+  overflow-wrap: anywhere;
+}
+
 .card-category {
   color: var(--ink);
   margin-bottom: 13px;
 }
 
-.service-card .text-link {
+.service-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: auto;
-  padding-top: 12px;
-  align-self: flex-start;
+  padding-top: 16px;
+  padding-right: 3px;
+  border-top: 1px solid #eee;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.service-card-footer .service-details {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.service-card-footer .enquire-link {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0;
+  align-self: center;
 }
 
 /* Off-white Catalogue Section */
@@ -2444,6 +2468,7 @@ section[id], #main-content { scroll-margin-top: 100px; }
 .enquiry-view .preview-copy { min-width: 0; }
 .enquiry-form { display: grid; gap: 18px; }
 .enquiry-field { display: grid; gap: 8px; font-size: .875rem; font-weight: 600; min-width: 0; }
+.enquiry-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .enquiry-form input, .enquiry-form select, .enquiry-form textarea { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #999; border-radius: var(--radius); padding: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; min-height: 44px; }
 .enquiry-form textarea { resize: vertical; }
 .enquiry-form fieldset { display: grid; gap: 16px; min-width: 0; padding: 16px; margin: 0; border: 1px solid var(--line); }
@@ -2454,6 +2479,7 @@ section[id], #main-content { scroll-margin-top: 100px; }
 .quantity-control input { text-align: center; }
 .enquiry-form .button { width: 100%; justify-content: center; border: 0; }
 @media (max-width: 600px) { .enquiry-view .preview-layout > img { height: 240px; } }
+@media (max-width: 600px) { .enquiry-field-grid { grid-template-columns: 1fr; } }
 
 /* Cinematic image introduction (plays once per browser session) */
 .logo-reveal {
@@ -2715,6 +2741,10 @@ section[id], #main-content { scroll-margin-top: 100px; }
     gap: 10px;
   }
 
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .service-grid .service-card img,
   .product-grid .image-frame {
     height: 105px;
@@ -2760,6 +2790,11 @@ section[id], #main-content { scroll-margin-top: 100px; }
 
   .service-grid .service-card .enquire-link {
     font-size: 0.58rem;
+  }
+
+  .service-card-footer {
+    gap: 2px;
+    padding-top: 8px;
   }
 }
 

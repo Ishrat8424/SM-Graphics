@@ -14,7 +14,7 @@ import {
   Plus,
   Check,
 } from 'lucide-react';
-import { waLink, customisationFields, occasions } from '../data';
+import { waLink, customisationFields, occasions, services } from '../data';
 import { VenomSymbiote } from './VenomSymbiote';
 
 const PreviewContext = createContext(null);
@@ -71,12 +71,22 @@ const widgetMotion = () => ({
 function EnquiryForm({ item }) {
   const prefersReduced = useReducedMotion();
   const fields = customisationFields[item.title] || [];
+  const isService = services.includes(item);
+  const isPrintingService = isService && item.category === 'Printing services';
+  const showOccasion = !isService && ['Personalised Gifts', 'Corporate gifts'].includes(item.category);
+  const itemType = isService ? 'Service' : 'Product';
   const [quantity, setQuantity] = useState('1');
   const [occasion, setOccasion] = useState('');
   const [delivery, setDelivery] = useState('');
-  const [customisationDetails, setCustomisationDetails] = useState('');
+  const [additionalRequirements, setAdditionalRequirements] = useState('');
+  const [customFieldValues, setCustomFieldValues] = useState({});
+  const [width, setWidth] = useState('');
+  const [height, setHeight] = useState('');
+  const [dimensionUnit, setDimensionUnit] = useState('mm');
+  const [materialPreference, setMaterialPreference] = useState('');
+  const [artworkAvailability, setArtworkAvailability] = useState('');
   const [attachments, setAttachments] = useState([]);
-  const acceptsAttachments = fields.some((field) => /photo|logo/i.test(`${field.name} ${field.label}`));
+  const acceptsAttachments = isService || fields.some((field) => /photo|logo/i.test(`${field.name} ${field.label}`));
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -94,6 +104,70 @@ function EnquiryForm({ item }) {
     setQuantity(String(next));
   };
 
+  const quantityWidget = (
+    <motion.div className="glass-widget glass-qty-widget" {...widgetMotion(0.02, prefersReduced)}>
+      <div className="widget-header">
+        <label htmlFor="enquiry-quantity" className="widget-title">
+          Quantity <span aria-hidden="true">*</span>
+        </label>
+      </div>
+
+      <div className="glass-qty-row">
+        <motion.button
+          type="button"
+          className="glass-qty-btn"
+          aria-label="Decrease quantity"
+          disabled={numericQty <= 1}
+          onClick={() => changeQuantity(-1)}
+          whileTap={prefersReduced ? undefined : { scale: 0.9 }}
+        >
+          <Minus size={18} />
+        </motion.button>
+
+        <div className="glass-qty-display">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={numericQty}
+              className="glass-qty-number"
+              initial={prefersReduced ? false : { opacity: 0, y: -10, scale: 0.82 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: 10, scale: 0.82 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 28 }}
+            >
+              {numericQty}
+            </motion.span>
+          </AnimatePresence>
+          <input
+            id="enquiry-quantity"
+            name="quantity"
+            type="number"
+            min="1"
+            step="1"
+            required
+            inputMode="numeric"
+            aria-label="Quantity"
+            className="glass-qty-input"
+            value={quantity}
+            onChange={(event) => {
+              event.target.setCustomValidity('');
+              setQuantity(event.target.value);
+            }}
+          />
+        </div>
+
+        <motion.button
+          type="button"
+          className="glass-qty-btn glass-qty-btn-plus"
+          aria-label="Increase quantity"
+          onClick={() => changeQuantity(1)}
+          whileTap={prefersReduced ? undefined : { scale: 0.9 }}
+        >
+          <Plus size={18} />
+        </motion.button>
+      </div>
+    </motion.div>
+  );
+
   const submit = (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -105,9 +179,26 @@ function EnquiryForm({ item }) {
       return;
     }
     setIsSubmitting(true);
-    const lines = ['Hello SM Graphics!', '', `Product: ${item.title}`, `Quantity: ${count}`];
-    if (occasion.trim()) lines.push(`Occasion: ${occasion.trim()}`);
-    if (customisationDetails.trim()) lines.push(`Customisation details: ${customisationDetails.trim()}`);
+    const lines = ['Hello SM Graphics!', '', `${itemType}: ${item.title}`];
+    if (isPrintingService) lines.push(`Printing type: ${item.title}`);
+    if (isService) {
+      lines.push(`Required dimensions: ${width} × ${height} ${dimensionUnit}`);
+    }
+    lines.push(`Quantity: ${count}`);
+    if (isService && materialPreference.trim()) {
+      lines.push(`Material preference: ${materialPreference.trim()}`);
+    }
+    if (isService) lines.push(`Artwork availability: ${artworkAvailability}`);
+    if (showOccasion && occasion.trim()) lines.push(`Occasion: ${occasion.trim()}`);
+    if (!isService) {
+      fields.forEach((field) => {
+        const value = customFieldValues[field.name]?.trim();
+        if (value) lines.push(`${field.label}: ${value}`);
+      });
+    }
+    if (additionalRequirements.trim()) {
+      lines.push(`Additional requirements: ${additionalRequirements.trim()}`);
+    }
     if (attachments.length) lines.push(`Files to attach in WhatsApp: ${attachments.map((file) => file.name).join(', ')}`);
     if (delivery.trim()) lines.push(`Required by: ${delivery.trim()}`);
     lines.push('', 'Please confirm availability, delivery and pricing.');
@@ -119,96 +210,185 @@ function EnquiryForm({ item }) {
 
   return (
     <form className="enquiry-form glass-configurator" onSubmit={submit}>
-      {/* Quantity glass widget */}
-      <motion.div className="glass-widget glass-qty-widget" {...widgetMotion(0.02, prefersReduced)}>
-        <div className="widget-header">
-          <label htmlFor="enquiry-quantity" className="widget-title">
-            Quantity <span aria-hidden="true">*</span>
-          </label>
-        </div>
+      {isPrintingService && (
+        <motion.div className="glass-widget" {...widgetMotion(0.04, prefersReduced)}>
+          <label htmlFor="enquiry-printing-type" className="widget-title">Printing type</label>
+          <input id="enquiry-printing-type" className="glass-input" value={item.title} readOnly />
+        </motion.div>
+      )}
 
-        <div className="glass-qty-row">
-          <motion.button
-            type="button"
-            className="glass-qty-btn"
-            aria-label="Decrease quantity"
-            disabled={numericQty <= 1}
-            onClick={() => changeQuantity(-1)}
-            whileTap={prefersReduced ? undefined : { scale: 0.9 }}
-          >
-            <Minus size={18} />
-          </motion.button>
-
-          <div className="glass-qty-display">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={numericQty}
-                className="glass-qty-number"
-                initial={prefersReduced ? false : { opacity: 0, y: -10, scale: 0.82 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={prefersReduced ? undefined : { opacity: 0, y: 10, scale: 0.82 }}
-                transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-              >
-                {numericQty}
-              </motion.span>
-            </AnimatePresence>
-            <input
-              id="enquiry-quantity"
-              name="quantity"
-              type="number"
-              min="1"
-              step="1"
-              required
-              inputMode="numeric"
-              aria-label="Quantity"
-              className="glass-qty-input"
-              value={quantity}
-              onChange={(event) => {
-                event.target.setCustomValidity('');
-                setQuantity(event.target.value);
-              }}
-            />
+      {isService && (
+        <motion.div className="glass-widget" {...widgetMotion(0.06, prefersReduced)}>
+          <div className="widget-title">Required dimensions (width and height) <span aria-hidden="true">*</span></div>
+          <div className="enquiry-field-grid">
+            <label className="enquiry-field" htmlFor="enquiry-width">
+              Width
+              <input
+                id="enquiry-width"
+                name="width"
+                type="number"
+                min="0.01"
+                step="any"
+                required
+                value={width}
+                onChange={(event) => setWidth(event.target.value)}
+              />
+            </label>
+            <label className="enquiry-field" htmlFor="enquiry-height">
+              Height
+              <input
+                id="enquiry-height"
+                name="height"
+                type="number"
+                min="0.01"
+                step="any"
+                required
+                value={height}
+                onChange={(event) => setHeight(event.target.value)}
+              />
+            </label>
           </div>
+          <label className="enquiry-field" htmlFor="enquiry-dimension-unit">
+            Unit
+            <select
+              id="enquiry-dimension-unit"
+              name="dimensionUnit"
+              required
+              value={dimensionUnit}
+              onChange={(event) => setDimensionUnit(event.target.value)}
+            >
+              <option value="mm">mm</option>
+              <option value="cm">cm</option>
+              <option value="m">m</option>
+              <option value="in">in</option>
+            </select>
+          </label>
+        </motion.div>
+      )}
 
-          <motion.button
-            type="button"
-            className="glass-qty-btn glass-qty-btn-plus"
-            aria-label="Increase quantity"
-            onClick={() => changeQuantity(1)}
-            whileTap={prefersReduced ? undefined : { scale: 0.9 }}
+      {quantityWidget}
+
+      {isService && (
+        <>
+          <motion.div className="glass-widget" {...widgetMotion(0.1, prefersReduced)}>
+            <label htmlFor="enquiry-material" className="widget-title">Material preference (optional)</label>
+            <input
+              id="enquiry-material"
+              name="material"
+              className="glass-input"
+              value={materialPreference}
+              onChange={(event) => setMaterialPreference(event.target.value)}
+              placeholder="Share a preference, or ask us to recommend one"
+            />
+          </motion.div>
+
+          <motion.div className="glass-widget" {...widgetMotion(0.12, prefersReduced)}>
+            <label htmlFor="enquiry-artwork" className="widget-title">
+              Artwork availability <span aria-hidden="true">*</span>
+            </label>
+            <select
+              id="enquiry-artwork"
+              name="artworkAvailability"
+              className="glass-input"
+              required
+              value={artworkAvailability}
+              onChange={(event) => setArtworkAvailability(event.target.value)}
+            >
+              <option value="">Select an option</option>
+              <option value="Artwork ready">Artwork ready</option>
+              <option value="Need design support">Need design support</option>
+              <option value="Not sure yet">Not sure yet</option>
+            </select>
+          </motion.div>
+        </>
+      )}
+
+      {showOccasion && (
+        <motion.div className="glass-widget" {...widgetMotion(0.06, prefersReduced)}>
+          <label htmlFor="enquiry-occasion" className="widget-title">
+            <Sparkles size={15} /> Occasion
+          </label>
+          <select
+            id="enquiry-occasion"
+            name="occasion"
+            className="glass-input"
+            value={occasion}
+            onChange={(event) => setOccasion(event.target.value)}
           >
-            <Plus size={18} />
-          </motion.button>
-        </div>
-      </motion.div>
+            <option value="">Select an occasion (optional)</option>
+            {occasions.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+        </motion.div>
+      )}
 
-      {/* Occasion glass widget */}
-      <motion.div className="glass-widget" {...widgetMotion(0.06, prefersReduced)}>
-        <label htmlFor="enquiry-occasion" className="widget-title">
-          <Sparkles size={15} /> Occasion
+      {!isService && fields.map((field) => {
+        const id = `enquiry-custom-${field.name}`;
+        const value = customFieldValues[field.name] || '';
+        const useTextarea = /photo|logo|message|design/i.test(`${field.name} ${field.label}`);
+        return (
+          <div className="glass-widget" key={field.name}>
+            <label htmlFor={id} className="widget-title">{field.label}</label>
+            {useTextarea ? (
+              <textarea
+                id={id}
+                name={`custom-${field.name}`}
+                rows={2}
+                maxLength={1000}
+                className="glass-input"
+                placeholder={field.placeholder}
+                value={value}
+                onChange={(event) => setCustomFieldValues((current) => ({ ...current, [field.name]: event.target.value }))}
+              />
+            ) : (
+              <input
+                id={id}
+                name={`custom-${field.name}`}
+                type={field.type || 'text'}
+                className="glass-input"
+                placeholder={field.placeholder}
+                value={value}
+                onChange={(event) => setCustomFieldValues((current) => ({ ...current, [field.name]: event.target.value }))}
+              />
+            )}
+          </div>
+        );
+      })}
+
+      {acceptsAttachments && (
+        <motion.div className="glass-widget" {...widgetMotion(0.14, prefersReduced)}>
+          <label htmlFor="enquiry-files" className="widget-title">
+            <MessageSquareText size={15} />
+            {isService ? 'Attach artwork or reference (optional)' : 'Add photo or logo (optional)'}
+          </label>
+          <input
+            id="enquiry-files"
+            className="glass-input"
+            type="file"
+            accept="image/*,.pdf"
+            multiple
+            onChange={(event) => setAttachments(Array.from(event.target.files || []))}
+          />
+          {attachments.length > 0 && (
+            <small>{attachments.map((file) => file.name).join(', ')} — attach these files in WhatsApp.</small>
+          )}
+        </motion.div>
+      )}
+
+      <motion.div className="glass-widget" {...widgetMotion(0.16, prefersReduced)}>
+        <label htmlFor="enquiry-additional-requirements" className="widget-title">
+          <SlidersHorizontal size={15} /> Additional requirements (optional)
         </label>
-        <select
-          id="enquiry-occasion"
-          name="occasion"
+        <textarea
+          id="enquiry-additional-requirements"
+          name="additionalRequirements"
+          rows={4}
+          maxLength={2000}
           className="glass-input"
-          value={occasion}
-          onChange={(event) => setOccasion(event.target.value)}
-        >
-          <option value="">Select an occasion (optional)</option>
-          {occasions.map((option) => <option key={option} value={option}>{option}</option>)}
-        </select>
+          placeholder="Anything else we should know?"
+          value={additionalRequirements}
+          onChange={(event) => setAdditionalRequirements(event.target.value)}
+        />
       </motion.div>
-
-      <motion.div className="glass-widget" {...widgetMotion(0.1, prefersReduced)}>
-        <label htmlFor="enquiry-customisation" className="widget-title"><SlidersHorizontal size={15} /> Customisation details</label>
-        <textarea id="enquiry-customisation" name="customisation" rows={4} maxLength={2000} className="glass-input" placeholder="Describe the design, names, message, colours, sizes or other requirements..." value={customisationDetails} onChange={(event) => setCustomisationDetails(event.target.value)} />
-      </motion.div>
-
-      {acceptsAttachments && <motion.div className="glass-widget" {...widgetMotion(0.12, prefersReduced)}>
-        <label htmlFor="enquiry-files" className="widget-title"><MessageSquareText size={15} /> Add photo or logo (optional)</label>
-        <input id="enquiry-files" className="glass-input" type="file" accept="image/*,.pdf" multiple onChange={(event) => setAttachments(Array.from(event.target.files || []))} />
-        {attachments.length > 0 && <small>{attachments.map((file) => file.name).join(', ')} — attach these files in WhatsApp.</small>}
-      </motion.div>}
 
       {/* Delivery date glass widget */}
       <motion.div className="glass-widget" {...widgetMotion(0.14, prefersReduced)}>
@@ -226,14 +406,14 @@ function EnquiryForm({ item }) {
         />
       </motion.div>
 
-      {/* Live Glass Order Summary */}
+      {/* Live Glass Enquiry Summary */}
       <motion.div className="glass-widget glass-summary" layout={!prefersReduced} {...widgetMotion(0.22, prefersReduced)}>
         <div className="widget-title">
-          <ReceiptText size={15} /> Live Order Summary
+          <ReceiptText size={15} /> Enquiry Summary
         </div>
         <dl className="summary-list">
           <div>
-            <dt>Product</dt>
+            <dt>{itemType}</dt>
             <dd>{item.title}</dd>
           </div>
           <div>
@@ -250,13 +430,41 @@ function EnquiryForm({ item }) {
               </motion.span>
             </dd>
           </div>
-          {occasion && (
+          {isPrintingService && (
+            <div>
+              <dt>Printing type</dt>
+              <dd>{item.title}</dd>
+            </div>
+          )}
+          {isService && width && height && (
+            <div>
+              <dt>Required dimensions</dt>
+              <dd>{width} × {height} {dimensionUnit}</dd>
+            </div>
+          )}
+          {isService && materialPreference.trim() && (
+            <div>
+              <dt>Material preference</dt>
+              <dd>{materialPreference.trim()}</dd>
+            </div>
+          )}
+          {isService && artworkAvailability && (
+            <div>
+              <dt>Artwork availability</dt>
+              <dd>{artworkAvailability}</dd>
+            </div>
+          )}
+          {showOccasion && occasion && (
             <div>
               <dt>Occasion</dt>
               <dd>{occasion}</dd>
             </div>
           )}
-          {customisationDetails.trim() && <div><dt>Customisation</dt><dd>{customisationDetails.trim()}</dd></div>}
+          {!isService && fields.map((field) => {
+            const value = customFieldValues[field.name]?.trim();
+            return value ? <div key={field.name}><dt>{field.label}</dt><dd>{value}</dd></div> : null;
+          })}
+          {additionalRequirements.trim() && <div><dt>Additional requirements</dt><dd>{additionalRequirements.trim()}</dd></div>}
           {delivery && (
             <div>
               <dt>Required by</dt>
@@ -288,7 +496,7 @@ function EnquiryForm({ item }) {
               exit={prefersReduced ? undefined : { opacity: 0, filter: 'blur(4px)', y: -3 }}
               transition={{ duration: 0.18 }}
             >
-              {confirmed ? <><Check size={18} /> OPENING WHATSAPP</> : <><MessageCircle size={18} /> PLACE ORDER ON WHATSAPP</>}
+              {confirmed ? <><Check size={18} /> OPENING WHATSAPP</> : <><MessageCircle size={18} /> SEND ENQUIRY ON WHATSAPP</>}
             </motion.span>
           </AnimatePresence>
         </motion.button>
