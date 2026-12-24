@@ -22,6 +22,7 @@ import {
   Phone,
   Home,
   Layers3,
+  MapPin,
   Package,
   Images,
   Info,
@@ -994,7 +995,7 @@ function GallerySection() {
                 layout: { duration: 0.45, ease: EASE_PRESS },
               }}
             >
-              <StudioImage src={item.image} alt={item.title} loading="lazy" />
+              <StudioImage src={item.image} alt={item.alt || item.title} loading="lazy" />
               <div className="gallery-scrim" aria-hidden="true" />
               <button
                 className="gallery-open"
@@ -1175,7 +1176,8 @@ function ContactSection() {
               key: "loc",
               content: (
                 <span className="contact-line">
-                  <span className="pin">✦</span> Masur Cross, Kumta, Karnataka
+                  <MapPin className="pin" size={18} aria-hidden="true" />
+                  Masur Cross, Kumta, Karnataka
                 </span>
               ),
             },

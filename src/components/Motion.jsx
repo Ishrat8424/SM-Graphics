@@ -1,4 +1,5 @@
 import { StudioImage } from './QuickView';
+import { Printer } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   motion,
@@ -587,7 +588,7 @@ export function PrintScrollStamp({
           </textPath>
         </text>
       </motion.svg>
-      <span className="print-stamp-core" aria-hidden="true">✦</span>
+      <Printer className="print-stamp-core" size={18} aria-hidden="true" />
     </div>
   );
 }

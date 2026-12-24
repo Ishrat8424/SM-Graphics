@@ -1544,7 +1544,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #ccc;
+  color: #f3f0e8;
   border-bottom: 1px solid #444;
   padding: 17px 0;
   font-size: 0.86rem;
@@ -1564,7 +1564,8 @@ a.contact-line:hover {
 }
 
 .pin {
-  color: var(--ink);
+  color: var(--primary);
+  flex-shrink: 0;
 }
 
 /* Map Section */
@@ -1759,9 +1760,9 @@ a.contact-line:hover {
 
 .print-stamp-core {
   position: absolute;
-  font-size: 1.05rem;
   color: #fff;
-  line-height: 1;
+  width: 18px;
+  height: 18px;
 }
 
 /* Compact editorial scroll-graphic band */

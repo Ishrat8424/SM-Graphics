@@ -39,7 +39,7 @@ export const products = [
 
 export const gallery = [
   { category: 'Sign boards', title: 'Stand-out signage', image: localImage('happy customers/stand_board.webp') },
-  { category: 'Apparel', title: 'Polo apparel', image: localImage('happy customers/poladired.webp') },
+  { category: 'Photo prints', title: 'Polaroid Prints', image: localImage('happy customers/poladired.webp'), alt: 'A hand holding Polaroid photo prints' },
   { category: 'Photo frames', title: 'A moment to keep', image: localImage('happy customers/photp frame.webp') },
   { category: 'Photo frames', title: 'Marble frame', image: localImage('happy customers/marbel_frame.webp') },
   { category: 'Backlight & UV Backlight Boards', title: 'Bright ideas', image: localImage('happy customers/light board.webp') },
