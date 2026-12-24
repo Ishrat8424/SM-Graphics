@@ -830,7 +830,10 @@ function ProductsSection() {
   const [filter, setFilter] = useState("All products");
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const categories = ["All products", "Corporate gifts", "Apparel"];
+  const categories = [
+    "All products",
+    ...new Set(products.map((item) => item.category)),
+  ];
   const handleFilter = (category) => {
     setFilter(category);
     setExpanded(false);

@@ -22,14 +22,14 @@ export const services = [
 ];
 
 export const products = [
-  { category: 'Corporate gifts', title: 'Sublimation Mug', description: 'A personal, full-colour keepsake made for everyday moments.', image: localImage('gift/Sublimation Mug.webp'), tag: 'Gift classic' },
+  { category: 'Personalised Gifts', title: 'Sublimation Mug', description: 'A personal, full-colour keepsake made for everyday moments.', image: localImage('gift/Sublimation Mug.webp'), tag: 'Gift classic' },
   { category: 'Corporate gifts', title: 'Sublimation Magic Mug', description: 'A heat-reveal surprise that turns a thoughtful gift into a moment.', image: localImage('gift/Sublimation Magic Mug.webp'), tag: 'Interactive' },
-  { category: 'Corporate gifts', title: 'Sublimation Cushion Print', description: 'Soft, expressive and made to live in the heart of a home.', image: localImage('gift/Sublimation Cushion Print.webp'), tag: 'Home' },
+  { category: 'Personalised Gifts', title: 'Sublimation Cushion Print', description: 'Soft, expressive and made to live in the heart of a home.', image: localImage('gift/Sublimation Cushion Print.webp'), tag: 'Home' },
   { category: 'Corporate gifts', title: 'Sublimation MDF Keychain', description: 'A compact custom piece that keeps a name, team or memory close.', image: localImage('gift/Sublimation MDF Keychain.webp'), tag: 'Keepsake' },
   { category: 'Corporate gifts', title: 'UV Acrylic Frame', description: 'A clear, contemporary frame for a premium display finish.', image: localImage('gift/UV Acrylic Frame.webp'), tag: 'Premium' },
   { category: 'Corporate gifts', title: 'Sublimation Marble Frame', description: 'A timeless photo gift with the character of a stone-inspired base.', image: localImage('gift/Sublimation Marble Frame.webp'), tag: 'Elegant' },
-  { category: 'Corporate gifts', title: 'Birthday & Anniversary Frame', description: 'Celebrate the date, the people and the story behind it.', image: localImage('gift/Birthday and Anniversary Frame.webp'), tag: 'Celebration' },
-  { category: 'Corporate gifts', title: 'Polaroid Photo Prints', description: 'Turn favourite memories into keepsake-style photo prints, ready to share or gift.', image: localImage('gift/poloride.webp'), tag: 'Photo keepsake' },
+  { category: 'Personalised Gifts', title: 'Birthday & Anniversary Frame', description: 'Celebrate the date, the people and the story behind it.', image: localImage('gift/Birthday and Anniversary Frame.webp'), tag: 'Celebration' },
+  { category: 'Personalised Gifts', title: 'Polaroid Photo Prints', description: 'Turn favourite memories into keepsake-style photo prints, ready to share or gift.', image: localImage('gift/poloride.webp'), tag: 'Photo keepsake' },
   { category: 'Apparel', title: 'Kabaddi Jerseys', description: 'Match-day energy, custom numbers and a team identity you can wear.', image: localImage('gift/Kabaddi Jerseys.webp'), tag: 'Teamwear' },
   { category: 'Apparel', title: 'Cricket Jerseys', description: 'Performance-ready team apparel designed around your colours.', image: localImage('gift/Cricket Jerseys.webp'), tag: 'Teamwear' },
   { category: 'Apparel', title: 'Volleyball Jerseys', description: 'Distinctive kits for teams that show up as one.', image: localImage('gift/volleyball jerseys.webp'), tag: 'Teamwear' },
